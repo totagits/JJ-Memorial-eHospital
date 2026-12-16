@@ -350,7 +350,7 @@ export const BillingCashierWorkstation: React.FC<BillingCashierWorkstationProps>
             </span>
           </div>
           <p className="text-xs text-slate-500 mt-0.5">
-            Patient Payments, Official Receipts, Service-Linked Billing & Dual-Currency Settlement (USD & LRD)
+            {demoData ? 'FICTIONAL DEMO — No real payment or accounting entry' : 'Patient Payments, Official Receipts, Service-Linked Billing & Dual-Currency Settlement (USD & LRD)'}
           </p>
         </div>
 
@@ -672,9 +672,9 @@ export const BillingCashierWorkstation: React.FC<BillingCashierWorkstationProps>
                     <div className="flex items-center justify-between">
                       <h4 className="text-xs font-bold text-teal-950 flex items-center gap-1.5">
                         <DollarSign className="w-4 h-4 text-teal-700" />
-                        <span>Accept Payment & Generate Official Receipt</span>
+                        <span>{demoData ? 'Record Fictional Payment' : 'Accept Payment & Generate Official Receipt'}</span>
                       </h4>
-                      <span className="text-[10px] text-teal-700 font-mono font-bold">Auto-posts to General Ledger</span>
+                      <span className="text-[10px] text-teal-700 font-mono font-bold">{demoData ? 'No ledger posting · demo only' : 'Auto-posts to General Ledger'}</span>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -763,7 +763,7 @@ export const BillingCashierWorkstation: React.FC<BillingCashierWorkstationProps>
                         className="bg-emerald-800 hover:bg-emerald-900 text-white font-medium text-xs px-5 py-2.5 rounded-lg flex items-center gap-2 cursor-pointer transition-colors shadow-xs"
                       >
                         <DollarSign className="w-4 h-4" />
-                        <span>Accept & Issue Official Receipt</span>
+                        <span>{demoData ? 'Record Simulated Payment' : 'Accept & Issue Official Receipt'}</span>
                       </button>
                     </div>
                   </div>
