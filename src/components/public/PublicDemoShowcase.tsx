@@ -6,6 +6,7 @@ import { TriageNursingWorkstation } from '../staff/TriageNursingWorkstation';
 import { LaboratoryWorkstation } from '../staff/LaboratoryWorkstation';
 import { ClinicalWorkstation } from '../staff/ClinicalWorkstation';
 import { PharmacyWorkstation } from '../staff/PharmacyWorkstation';
+import { BillingCashierWorkstation } from '../staff/BillingCashierWorkstation';
 import type { AppDatabaseState } from '../../services/storageService';
 import type { UserAccount, UserRole } from '../../types/auth';
 import { Activity, ArrowLeft, CalendarDays, CheckCircle2, ClipboardList, CreditCard, FlaskConical, HeartPulse, Hospital, Mail, Pill, RotateCcw, ShieldCheck, Stethoscope, Users } from 'lucide-react';
@@ -53,9 +54,9 @@ function toDemoDashboardState(visits: Visit[]): AppDatabaseState {
     encounters: visits.filter(p=>!!p.clinicalNote).map(p=>({id:'ENC-'+p.id,patientId:p.id,patientName:p.name,patientMrn:p.id,chiefComplaint:p.reason,diagnoses:[{code:'DEMO',title:p.assessment||'Fictional assessment'}],status:'SIGNED_OFF',createdAt:new Date().toISOString()})),
     labOrders: visits.filter(p=>!!p.test).map(p=>({id:'LAB-'+p.id,patientId:p.id,patientName:p.name,patientMrn:p.id,accessionNumber:'ACC-'+p.id,testName:p.test,category:'Sample Diagnostics',sampleType:'Fictional specimen',status:p.labResult?'RELEASED':'PENDING_VALIDATION',releasedToPatientPortal:!!p.labApproved,results:{value:p.labResult||'',unit:'demo',referenceRange:'sample only',isCritical:false,isAbnormal:false,comments:'Fictional result'}})),
     vitals: visits.filter(p=>!!p.temperature).map(p=>({id:'VIT-'+p.id,patientId:p.id,recordedAt:new Date().toISOString(),recordedBy:'Demo Nurse',triageAcuity:'GREEN_STANDARD',alerts:[],temperatureC:Number(p.temperature),heartRateBpm:Number(p.pulse),systolicBpMmHg:Number(p.bp.split('/')[0]),diastolicBpMmHg:Number(p.bp.split('/')[1]),oxygenSaturationPercent:Number(p.spo2)})),
-    invoices: visits.map(p=>({id:'INV-'+p.id,status:p.paid?'PAID':'POSTED',totalUSD:p.charge})),
-    receipts: visits.filter(p=>p.paid).map(p=>({id:p.receiptNumber||'DEMO',amountUSD:p.paidAmount??p.charge,amountLRD:0})),
-    beds:[],inventory:[],prescriptions:visits.filter(p=>!!p.medication).map(p=>({id:'RX-'+p.id,patientId:p.id,patientMrn:p.id,patientName:p.name,medicationName:p.medication,genericName:p.medication,dosage:p.dosage,prescribingDoctor:'Demo Doctor',status:p.dispensed?'DISPENSED':'VERIFIED',totalQuantity:1,frequency:'Sample only',durationDays:1,instructions:'Fictional example'})),
+    invoices: visits.map(p=>({id:'INV-'+p.id,invoiceNumber:'INV-'+p.id,patientId:p.id,patientMrn:p.id,patientName:p.name,date:p.date,createdAt:p.date,createdBy:'Demo Finance',status:p.paid?'PAID':'POSTED',totalUSD:p.charge,subtotalUSD:p.charge,totalLRD:p.charge*195,subtotalLRD:p.charge*195,amountPaidUSD:p.paid?p.charge:0,amountPaidLRD:0,balanceUSD:p.paid?0:p.charge,balanceLRD:p.paid?0:p.charge*195,items:[{id:'LINE-'+p.id,chargeItemId:'DEMO-SERVICE',description:'Fictional consultation',category:'CONSULTATION',quantity:1,unitPriceUSD:p.charge,totalUSD:p.charge,totalLRD:p.charge*195}]})),
+    receipts: visits.filter(p=>p.paid).map(p=>({id:p.receiptNumber||'DEMO',receiptNumber:p.receiptNumber||'DEMO',invoiceNumber:'INV-'+p.id,patientId:p.id,patientMrn:p.id,patientName:p.name,paymentMethod:'CASH',cashierName:'Demo Finance',timestamp:p.paidAt||p.date,amountUSD:p.paidAmount??p.charge,amountLRD:0})),
+    charges:[{id:'DEMO-SERVICE',description:'Fictional consultation',category:'CONSULTATION',priceUSD:25,priceLRD:4875}],creditNotes:[],beds:[],inventory:[],prescriptions:visits.filter(p=>!!p.medication).map(p=>({id:'RX-'+p.id,patientId:p.id,patientMrn:p.id,patientName:p.name,medicationName:p.medication,genericName:p.medication,dosage:p.dosage,prescribingDoctor:'Demo Doctor',status:p.dispensed?'DISPENSED':'VERIFIED',totalQuantity:1,frequency:'Sample only',durationDays:1,instructions:'Fictional example'})),
     users: roles.map((r,i)=>({id:'D-'+i,status:'active',role:demoRoleMap[r.name]})),
     auditLogs:visits.flatMap(p=>p.events||[]),
   } as unknown as AppDatabaseState;
@@ -223,11 +224,17 @@ export default function PublicDemoShowcase() {
               onDemoDispense={(id)=>{if(id===selected)patch({dispensed:true,stage:'Dispensed'},'Pharmacy dispensed fictional doctor-issued medication');}}
             />
           </div>}
-          {role==='Finance'&&<>
-            <h3 className="font-bold text-lg">Patient billing, payments and receipts</h3>
-            <div className="grid sm:grid-cols-3 gap-3"><div><label className={label}>Sample invoice amount (USD)</label><input type="number" step="0.01" min="0" className={field} value={charge} onChange={e=>setCharge(e.target.value)}/></div><div className="flex items-end"><button className={secondary} disabled={patient.paid} onClick={()=>patch({charge:Math.max(0,Number(charge)||0)},'Sample invoice updated')}>Update sample invoice</button></div><div className="flex items-end"><button disabled={patient.paid} className={primary} onClick={recordPayment}>Record simulated payment</button></div></div>
-            <div className="border border-dashed rounded-xl p-5 bg-slate-50"><p className="text-xs uppercase text-slate-500 font-bold">Sample receipt · Not valid for payment</p><p className="font-extrabold text-2xl mt-2">{money(patient.charge)}</p><p className="text-sm">Patient: {patient.name} · Reference: {patient.id}</p><p className="text-sm">Status: {patient.paid?'PAID (SIMULATED)':'UNPAID (SIMULATED)'}</p>{receipt&&<><p className="text-sm mt-2">Receipt: {receipt.number}</p><button className={secondary+' mt-3'} onClick={()=>viewReceipt(patient)}>View / download branded sample PDF receipt</button></>}</div>
-          </>}
+          {role==='Finance'&&<div className="space-y-3">
+            <p className="text-sm text-emerald-800">Actual eHospital Billing and Cashier interface · demonstration settlement updates only fictional patient records. No real payments or general ledger postings.</p>
+            <BillingCashierWorkstation
+              key={'finance-'+selected}
+              currentUser={demoUser}
+              demoData={demoData}
+              demoPatientId={selected}
+              onDemoProcessPayment={(id,amount)=>{if(id===selected&&!patient.paid&&Math.abs(amount-patient.charge)<0.01)recordPayment();}}
+            />
+            {receipt&&<button className={secondary} onClick={()=>viewReceipt(patient)}>View / download branded sample PDF receipt</button>}
+          </div>}
           {role==='Patient'&&<>
             <h3 className="font-bold text-lg">Patient self-service portal simulation</h3><p className="text-sm text-slate-600">This demonstration uses only the fictional patient selected in the left panel; it is not an authentication-protected medical record portal.</p>
             <div className="grid sm:grid-cols-2 gap-3">{[['Appointment',patient.date+' at '+patient.appointment],['Visit status',patient.stage],['Medical notes',patient.clinicalNote||'Awaiting doctor'],['Laboratory result',patient.labApproved?patient.labResult:'Pending authorized clinical release'],['Medication',patient.medication||'None prescribed'],['Invoice',money(patient.charge)+' — '+(patient.paid?'Paid (sample)':'Pending (sample)')]].map(([title,value])=><div className="p-4 rounded-lg border bg-slate-50" key={title}><p className="text-xs text-slate-500">{title}</p><p className="font-semibold text-sm mt-1">{value}</p></div>)}</div>
