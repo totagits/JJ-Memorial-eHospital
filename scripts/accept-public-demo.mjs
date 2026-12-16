@@ -33,6 +33,26 @@ try {
     }
   }
   assert(loaded,'Browser reached public demo page');
+  // Verify the rollout contains the actual Doctor and Pharmacy workstations
+  // BEFORE creating any sample patient. Do not report a stale deployment as a
+  // workflow defect, and do not silently accept the older simplified demo.
+  let newestReady=false;
+  for(let rolloutAttempt=1;rolloutAttempt<=4;rolloutAttempt++){
+    await page.getByRole('button',{name:/^Doctor\\b/}).first().click();
+    const doctorReady=await page.getByRole('heading',{name:'Outpatient Consultation & EMR Chart'}).count()>0;
+    await page.getByRole('button',{name:/^Pharmacist\\b/}).first().click();
+    const pharmacyReady=await page.getByRole('heading',{name:'Pharmacy & Medication Safety Dispensary'}).count()>0;
+    if(doctorReady&&pharmacyReady){newestReady=true;break;}
+    console.error('STALE DEPLOYMENT: upgraded operational workstations missing, attempt '+rolloutAttempt+'/4');
+    if(rolloutAttempt<4){
+      await page.waitForTimeout(2000);
+      await page.reload({waitUntil:'domcontentloaded',timeout:25000});
+      await page.getByText('PUBLIC DEMONSTRATION — FICTIONAL DATA ONLY').waitFor({timeout:15000});
+    }
+  }
+  assert(newestReady,'Expected latest upgraded Doctor and Pharmacy workstations are live');
+  if(!newestReady)throw new Error('Staging rollout has not yet reached this commit; check Coolify deployment history');
+  await page.getByRole('button',{name:/^Administrator\\b/}).first().click();
   assert(await page.getByText('Upgraded eHospital ERP Dashboard').count()>0,'Upgraded ERP dashboard present');
   assert(await page.getByText('Executive Clinical & Operations Command Center').count()>0,'Real executive component rendered');
   for(const role of ['Receptionist','Doctor','Nurse','Laboratory','Pharmacist','Finance','Patient']){
