@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { openDemoReceiptPdf } from './demoReceiptPdf';
 import { Activity, ArrowLeft, CalendarDays, CheckCircle2, ClipboardList, CreditCard, FlaskConical, HeartPulse, Hospital, Mail, Pill, RotateCcw, ShieldCheck, Stethoscope, Users } from 'lucide-react';
 
 /**
@@ -12,7 +13,7 @@ type Visit = {
   id: string; name: string; age: string; reason: string; date: string; stage: Stage;
   appointment: string; priority: string; temperature: string; pulse: string; bp: string; spo2: string;
   clinicalNote: string; assessment: string; test: string; labResult: string;
-  medication: string; dosage: string; dispensed: boolean; charge: number; paid: boolean;
+  medication: string; dosage: string; dispensed: boolean; charge: number; paid: boolean; receiptNumber?: string; paidAt?: string; paidAmount?: number;
 };
 const initial: Visit[] = [
   { id:'DEMO-1001', name:'Alex Sample', age:'34', reason:'Routine consultation', date:'2026-12-16', stage:'Registered', appointment:'09:30', priority:'Routine', temperature:'', pulse:'', bp:'', spo2:'', clinicalNote:'', assessment:'', test:'', labResult:'', medication:'', dosage:'', dispensed:false, charge:25, paid:false },
@@ -53,6 +54,7 @@ export default function PublicDemoShowcase() {
   const [vitals,setVitals]=useState({temperature:'36.8',pulse:'76',bp:'120/80',spo2:'98'});
   const [charge,setCharge]=useState('25');
   const [query,setQuery]=useState('');
+  const receipt = patientReceipt(visits.find(v=>v.id===selected)||visits[0]);
   const patient=visits.find(v=>v.id===selected)||visits[0];
   const log=(message:string)=>{setNotice(message);setHistory(h=>[timestamp()+' · '+message,...h].slice(0,20));};
   const patch=(update:Partial<Visit>,message:string)=>{
@@ -69,6 +71,12 @@ export default function PublicDemoShowcase() {
     const item:Visit={id,name:clean,age:form.age,reason:form.reason.slice(0,160),date:form.date,appointment:form.appointment,stage:'Registered',priority:'Routine',temperature:'',pulse:'',bp:'',spo2:'',clinicalNote:'',assessment:'',test:'',labResult:'',medication:'',dosage:'',dispensed:false,charge:25,paid:false};
     setVisits(items=>[...items,item]);
     setSelected(id);setForm({...form,name:''});log('Fictional patient registered and appointment created');
+  };
+  const patientReceipt=(v:Visit)=>v.paid && v.receiptNumber && v.paidAt ? {number:v.receiptNumber,patient:v.name,patientId:v.id,date:v.paidAt,amount:v.paidAmount ?? v.charge,invoice:'INV-'+v.id,method:'Simulated payment'} : null;
+  const viewReceipt=(v:Visit)=>{const r=patientReceipt(v);if(r)openDemoReceiptPdf(r);};
+  const recordPayment=()=>{
+    if(patient.paid)return;
+    patch({paid:true,paidAt:new Date().toLocaleString(),paidAmount:patient.charge,receiptNumber:'DEMO-RCPT-'+patient.id+'-'+Date.now().toString().slice(-6),stage:'Completed'},'Fictional payment and receipt recorded');
   };
   const searched=visits.filter(v=>(v.name+' '+v.id).toLowerCase().includes(query.toLowerCase()));
   const count=(predicate:(visit:Visit)=>boolean)=>visits.filter(predicate).length;
@@ -126,13 +134,13 @@ export default function PublicDemoShowcase() {
           </>}
           {role==='Finance'&&<>
             <h3 className="font-bold text-lg">Patient billing, payments and receipts</h3>
-            <div className="grid sm:grid-cols-3 gap-3"><div><label className={label}>Sample invoice amount (USD)</label><input type="number" step="0.01" min="0" className={field} value={charge} onChange={e=>setCharge(e.target.value)}/></div><div className="flex items-end"><button className={secondary} onClick={()=>patch({charge:Math.max(0,Number(charge)||0),paid:false},'Sample invoice updated')}>Update sample invoice</button></div><div className="flex items-end"><button disabled={patient.paid} className={primary} onClick={()=>patch({paid:true,stage:'Completed'},'Fictional invoice marked paid')}>Record simulated payment</button></div></div>
-            <div className="border border-dashed rounded-xl p-5 bg-slate-50"><p className="text-xs uppercase text-slate-500 font-bold">Sample receipt · Not valid for payment</p><p className="font-extrabold text-2xl mt-2">{money(patient.charge)}</p><p className="text-sm">Patient: {patient.name} · Reference: {patient.id}</p><p className="text-sm">Status: {patient.paid?'PAID (SIMULATED)':'UNPAID (SIMULATED)'}</p></div>
+            <div className="grid sm:grid-cols-3 gap-3"><div><label className={label}>Sample invoice amount (USD)</label><input type="number" step="0.01" min="0" className={field} value={charge} onChange={e=>setCharge(e.target.value)}/></div><div className="flex items-end"><button className={secondary} onClick={()=>patch({charge:Math.max(0,Number(charge)||0),paid:false},'Sample invoice updated')}>Update sample invoice</button></div><div className="flex items-end"><button disabled={patient.paid} className={primary} onClick={recordPayment}>Record simulated payment</button></div></div>
+            <div className="border border-dashed rounded-xl p-5 bg-slate-50"><p className="text-xs uppercase text-slate-500 font-bold">Sample receipt · Not valid for payment</p><p className="font-extrabold text-2xl mt-2">{money(patient.charge)}</p><p className="text-sm">Patient: {patient.name} · Reference: {patient.id}</p><p className="text-sm">Status: {patient.paid?'PAID (SIMULATED)':'UNPAID (SIMULATED)'}</p>{receipt&&<><p className="text-sm mt-2">Receipt: {receipt.number}</p><button className={secondary+' mt-3'} onClick={()=>viewReceipt(patient)}>View / download branded sample PDF receipt</button></>}</div>
           </>}
           {role==='Patient'&&<>
             <h3 className="font-bold text-lg">Patient self-service portal simulation</h3><p className="text-sm text-slate-600">This demonstration uses only the fictional patient selected in the left panel; it is not an authentication-protected medical record portal.</p>
             <div className="grid sm:grid-cols-2 gap-3">{[['Appointment',patient.date+' at '+patient.appointment],['Visit status',patient.stage],['Medical notes',patient.clinicalNote||'Awaiting doctor'],['Laboratory result',patient.labResult||'No released result'],['Medication',patient.medication||'None prescribed'],['Invoice',money(patient.charge)+' — '+(patient.paid?'Paid (sample)':'Pending (sample)')]].map(([title,value])=><div className="p-4 rounded-lg border bg-slate-50" key={title}><p className="text-xs text-slate-500">{title}</p><p className="font-semibold text-sm mt-1">{value}</p></div>)}</div>
-            <h4 className="font-semibold">Care journey</h4><div className="flex flex-wrap gap-2">{['Registration','Appointment','Triage','Consultation','Lab','Pharmacy','Billing'].map(step=><span className="bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-full text-xs" key={step}>{step}</span>)}</div>
+            <div className="border rounded-lg p-4 bg-emerald-50"><h4 className="font-bold text-emerald-950">Billing &amp; payment history</h4>{receipt?<><p className="text-sm mt-2">Paid (simulation): {money(receipt.amount)}</p><p className="text-sm">Receipt: {receipt.number}</p><p className="text-sm">Recorded: {receipt.date}</p><button className={primary+' mt-3'} onClick={()=>viewReceipt(patient)}>View / download PDF receipt</button></>:<p className="text-sm text-slate-600 mt-2">No simulated paid receipts for this patient. Use the Finance workspace to record a sample payment.</p>}</div><h4 className="font-semibold">Care journey</h4><div className="flex flex-wrap gap-2">{['Registration','Appointment','Triage','Consultation','Lab','Pharmacy','Billing'].map(step=><span className="bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-full text-xs" key={step}>{step}</span>)}</div>
           </>}
           {notice&&<p role="status" className="flex items-center gap-2 bg-emerald-50 text-emerald-900 border border-emerald-200 p-3 rounded-lg text-sm"><CheckCircle2 size={18}/>{notice}</p>}
           <div className="border-t pt-4"><h4 className="font-bold mb-2">Navigate the care journey</h4><div className="flex flex-wrap gap-2">{roles.filter(r=>r.name!=='Administrator').map(r=><button className="text-xs px-3 py-2 rounded-lg border hover:bg-slate-50" key={r.name} onClick={()=>selectRole(r.name)}>{r.name} →</button>)}</div></div>
