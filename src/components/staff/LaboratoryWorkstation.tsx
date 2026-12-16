@@ -1,16 +1,20 @@
 import React, { useState } from 'react';
 import { Microscope, CheckCircle2, AlertTriangle, ShieldCheck, Clock, User, FileText, Send } from 'lucide-react';
 import { getDatabaseState, updateDatabaseState, logAuditEvent } from '../../services/storageService';
+import type { AppDatabaseState } from '../../services/storageService';
 import { UserAccount } from '../../types/auth';
 import { LabOrder } from '../../types/clinical';
 
 interface LaboratoryWorkstationProps {
   currentUser: UserAccount;
+  demoData?: AppDatabaseState;
+  demoPatientId?: string;
+  onDemoReleaseResult?: (patientId: string, result: string) => void;
 }
 
-export const LaboratoryWorkstation: React.FC<LaboratoryWorkstationProps> = ({ currentUser }) => {
-  const db = getDatabaseState();
-  const [selectedLabId, setSelectedLabId] = useState<string>(db.labOrders[0]?.id || '');
+export const LaboratoryWorkstation: React.FC<LaboratoryWorkstationProps> = ({ currentUser, demoData, demoPatientId, onDemoReleaseResult }) => {
+  const db = demoData ?? getDatabaseState();
+  const [selectedLabId, setSelectedLabId] = useState<string>(demoData?.labOrders.find(x=>x.patientId===demoPatientId)?.id || db.labOrders[0]?.id || '');
   const [resultValue, setResultValue] = useState('');
   const [comments, setComments] = useState('');
   const [isAbnormal, setIsAbnormal] = useState(false);
@@ -25,6 +29,12 @@ export const LaboratoryWorkstation: React.FC<LaboratoryWorkstationProps> = ({ cu
       return;
     }
 
+    if (demoData) {
+      // Never send public demo results to the hospital storage or audit services.
+      if (!onDemoReleaseResult) return;
+      onDemoReleaseResult(selectedLab.patientId, resultValue);
+      return;
+    }
     updateDatabaseState(draft => {
       const target = draft.labOrders.find(l => l.id === selectedLab.id);
       if (target) {
