@@ -31,3 +31,16 @@ jobs:
       - name: Check built demo chunk
         run: |
           find dist/assets -type f -name '*PublicDemoShowcase*' | grep -q .
+      - name: Install browser test runner
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Start isolated local preview and run browser acceptance
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/ehospital-preview.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/demo >/dev/null; then break; fi
+            sleep 1
+          done
+          node scripts/accept-public-demo.mjs
+
