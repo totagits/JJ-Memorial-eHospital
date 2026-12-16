@@ -5,6 +5,7 @@ import { ExecutiveCommandCenter } from '../staff/ExecutiveCommandCenter';
 import { TriageNursingWorkstation } from '../staff/TriageNursingWorkstation';
 import { LaboratoryWorkstation } from '../staff/LaboratoryWorkstation';
 import { ClinicalWorkstation } from '../staff/ClinicalWorkstation';
+import { PharmacyWorkstation } from '../staff/PharmacyWorkstation';
 import type { AppDatabaseState } from '../../services/storageService';
 import type { UserAccount, UserRole } from '../../types/auth';
 import { Activity, ArrowLeft, CalendarDays, CheckCircle2, ClipboardList, CreditCard, FlaskConical, HeartPulse, Hospital, Mail, Pill, RotateCcw, ShieldCheck, Stethoscope, Users } from 'lucide-react';
@@ -212,10 +213,16 @@ export default function PublicDemoShowcase() {
               }}
             />
           </div>}
-          {role==='Pharmacist'&&<>
-            <h3 className="font-bold text-lg">Pharmacy prescription and dispensing</h3><p className="text-sm text-slate-600">Current prescription: {patient.medication||'None issued'} · {patient.dispensed?'Dispensed':'Not dispensed'}</p>
-            <div className="border border-slate-200 p-3 rounded-lg bg-slate-50 text-sm"><strong>Order received from Doctor:</strong> {patient.medication||'No prescription yet'}<br/>Sample instructions: {patient.dosage||'—'}</div><div className="flex flex-wrap gap-2"><button className={primary} disabled={!patient.medication||patient.dispensed} onClick={()=>patch({dispensed:true,stage:'Dispensed'},'Pharmacy dispensed clinician-issued fictional prescription')}>Dispense example medication</button></div><p className="text-xs text-amber-700">This is not an actual prescription or medication instruction.</p>
-          </>}
+          {role==='Pharmacist'&&<div className="space-y-3">
+            <p className="text-sm text-emerald-800">Original eHospital medication dispensing interface · sample prescriptions issued by Doctor are shown below.</p>
+            <PharmacyWorkstation
+              key={'pharmacy-'+selected}
+              currentUser={demoUser}
+              demoData={demoData}
+              demoPatientId={selected}
+              onDemoDispense={(id)=>{if(id===selected)patch({dispensed:true,stage:'Dispensed'},'Pharmacy dispensed fictional doctor-issued medication');}}
+            />
+          </div>}
           {role==='Finance'&&<>
             <h3 className="font-bold text-lg">Patient billing, payments and receipts</h3>
             <div className="grid sm:grid-cols-3 gap-3"><div><label className={label}>Sample invoice amount (USD)</label><input type="number" step="0.01" min="0" className={field} value={charge} onChange={e=>setCharge(e.target.value)}/></div><div className="flex items-end"><button className={secondary} disabled={patient.paid} onClick={()=>patch({charge:Math.max(0,Number(charge)||0)},'Sample invoice updated')}>Update sample invoice</button></div><div className="flex items-end"><button disabled={patient.paid} className={primary} onClick={recordPayment}>Record simulated payment</button></div></div>
