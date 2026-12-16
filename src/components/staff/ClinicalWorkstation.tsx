@@ -21,17 +21,23 @@ import {
   X
 } from 'lucide-react';
 import { getDatabaseState, updateDatabaseState, logAuditEvent } from '../../services/storageService';
+import type { AppDatabaseState } from '../../services/storageService';
 import { UserAccount } from '../../types/auth';
 import { Patient } from '../../types/patient';
 import { ClinicalEncounter, LabOrder, Prescription, RadiologyStudy } from '../../types/clinical';
 
 interface ClinicalWorkstationProps {
   currentUser: UserAccount;
+  demoData?: AppDatabaseState;
+  demoPatientId?: string;
+  onDemoOrderLab?: (patientId:string, testName:string) => void;
+  onDemoPrescribe?: (patientId:string, medication:string, dosage:string) => void;
+  onDemoSignEncounter?: (patientId:string, note:string, assessment:string) => void;
 }
 
-export const ClinicalWorkstation: React.FC<ClinicalWorkstationProps> = ({ currentUser }) => {
-  const db = getDatabaseState();
-  const [selectedPatientId, setSelectedPatientId] = useState<string>('PAT-001');
+export const ClinicalWorkstation: React.FC<ClinicalWorkstationProps> = ({ currentUser, demoData, demoPatientId, onDemoOrderLab, onDemoPrescribe, onDemoSignEncounter }) => {
+  const db = demoData ?? getDatabaseState();
+  const [selectedPatientId, setSelectedPatientId] = useState<string>(demoPatientId||db.patients[0]?.id||'PAT-001');
 
   const patient = db.patients.find(p => p.id === selectedPatientId) || db.patients[0];
   const patientVitals = db.vitals.filter(v => v.patientId === patient.id);
@@ -77,6 +83,7 @@ export const ClinicalWorkstation: React.FC<ClinicalWorkstationProps> = ({ curren
   };
 
   const handleOrderLab = () => {
+    if (demoData) { onDemoOrderLab?.(patient.id,orderLabTest); return; }
     const accessionNo = `LAB-2026-${String(db.labOrders.length + 390).padStart(5, '0')}`;
     const newLab: LabOrder = {
       id: `LAB-${Date.now()}`,
@@ -113,6 +120,11 @@ export const ClinicalWorkstation: React.FC<ClinicalWorkstationProps> = ({ curren
   };
 
   const handlePrescribe = () => {
+    if (demoData) {
+      if (allergyWarning) return;
+      onDemoPrescribe?.(patient.id,prescribeDrug,prescribeDosage);
+      return;
+    }
     if (allergyWarning) {
       alert('Cannot prescribe contraindicated medication due to documented patient allergy!');
       return;
@@ -154,6 +166,7 @@ export const ClinicalWorkstation: React.FC<ClinicalWorkstationProps> = ({ curren
   };
 
   const handleSignEncounter = () => {
+    if (demoData) { onDemoSignEncounter?.(patient.id,chiefComplaint+' — '+hpi+' — '+physicalExam,diagnosisTitle); return; }
     const encId = `ENC-${Date.now().toString().slice(-4)}`;
     const newEnc: ClinicalEncounter = {
       id: encId,
