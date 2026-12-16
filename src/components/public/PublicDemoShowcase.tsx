@@ -61,7 +61,7 @@ function syntheticDemoUser(role: Role): UserAccount {
     department:role+' (fictional workspace)',phone:'N/A',status:'active',
     createdAt:'2026-12-16T00:00:00.000Z'};
 }
-const money=(n:number)=>'US
+const money=(n:number)=>'US$'+n.toFixed(2);
 const field='w-full border border-slate-300 rounded-lg p-2.5 bg-white text-slate-900';
 const label='block text-xs font-bold text-slate-600 mb-1';
 const primary='rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white font-semibold px-4 py-2.5 disabled:opacity-40 disabled:cursor-not-allowed';
