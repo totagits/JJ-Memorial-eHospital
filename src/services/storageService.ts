@@ -56,6 +56,13 @@ import {
 import { indexedDbCache } from './indexedDbCacheService';
 
 const STORAGE_KEY = 'jjmemorial_ehospital_db_v1';
+// Public product showcase must never hydrate, write or cache operational browser data.
+const PUBLIC_SHOWCASE = typeof window !== 'undefined' && /^\/demo\/?$/.test(window.location.pathname);
+const blankPublicDemoState = (): AppDatabaseState => ({
+  patients: [], users: [], queue: [], appointments: [], encounters: [], vitals: [],
+  labOrders: [], invoices: [], receipts: [], beds: [], prescriptions: [], inventory: [],
+  auditLogs: [],
+} as unknown as AppDatabaseState);
 
 export interface AppDatabaseState {
   facilityConfig: typeof INITIAL_FACILITY_CONFIG;
@@ -358,6 +365,7 @@ function loadInitialState(): AppDatabaseState {
 }
 
 export function saveState(state: AppDatabaseState): void {
+  if (PUBLIC_SHOWCASE) return;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     // Asynchronously update IndexedDB cache for offline resiliency
@@ -370,7 +378,7 @@ export function saveState(state: AppDatabaseState): void {
 }
 
 // Singleton state reference with listeners
-let currentState: AppDatabaseState = loadInitialState();
+let currentState: AppDatabaseState = PUBLIC_SHOWCASE ? blankPublicDemoState() : loadInitialState();
 const listeners = new Set<(state: AppDatabaseState) => void>();
 
 export function getDatabaseState(): AppDatabaseState {
@@ -399,6 +407,11 @@ export function subscribeDatabase(listener: (state: AppDatabaseState) => void): 
 
 // Reset database to pristine synthetic state
 export function resetDatabaseToSeed(): AppDatabaseState {
+  if (PUBLIC_SHOWCASE) {
+    currentState = blankPublicDemoState();
+    listeners.forEach(fn => fn(currentState));
+    return currentState;
+  }
   localStorage.removeItem(STORAGE_KEY);
   currentState = loadInitialState();
   listeners.forEach(fn => fn(currentState));
