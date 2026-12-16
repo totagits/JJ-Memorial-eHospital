@@ -29,6 +29,8 @@ import { getDatabaseState } from '../../services/storageService';
 
 interface RoleDashboardProps {
   currentUser: UserAccount;
+  /** Isolated public-demo snapshot; never load the staff registry when supplied. */
+  demoData?: ReturnType<typeof getDatabaseState>;
   onNavigateModule: (moduleId: string) => void;
 }
 
@@ -50,8 +52,9 @@ const PALETTE = {
 export const RoleDashboard: React.FC<RoleDashboardProps> = ({
   currentUser,
   onNavigateModule,
+  demoData,
 }) => {
-  const db = getDatabaseState();
+  const db = demoData ?? getDatabaseState();
   const primaryRole: PrimaryRole = RBACService.getPrimaryRole(currentUser);
 
   // -------------------------------------------------------------
