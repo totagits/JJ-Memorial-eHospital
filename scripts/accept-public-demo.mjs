@@ -30,14 +30,15 @@ try {
   assert(await page.getByRole('button',{name:/Acceptance Example/}).count()>0,'Registration creates fictional patient');
   await page.getByRole('button',{name:'Check in selected patient'}).click();
   await openRole('Nurse');
-  await page.getByRole('button',{name:'Save nursing assessment'}).click();
+  await page.getByRole('button',{name:'Save Vitals & Route to OPD Clinic'}).click();
   await openRole('Doctor');
   await page.locator('textarea').first().fill('Fictional clinical encounter for automated acceptance.');
   await page.locator('input[placeholder="Example assessment"]').fill('Fictional follow-up observation');
   await page.getByRole('button',{name:'Save clinical encounter'}).click();
   await page.getByRole('button',{name:'Send test to laboratory'}).click();
   await openRole('Laboratory');
-  await page.getByRole('button',{name:'Validate and release example result'}).click();
+  await page.locator('textarea[placeholder="Enter numerical values, units, or qualitative findings..."]').fill('Example result: within mock reference range');
+  await page.getByRole('button',{name:'Authorize & Release Results'}).click();
   await openRole('Patient');
   assert(await page.getByText('Pending authorized clinical release').count()>0,'Unapproved laboratory result remains hidden from patient');
   await openRole('Doctor');
