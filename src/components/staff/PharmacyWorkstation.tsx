@@ -20,16 +20,20 @@ import {
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { getDatabaseState, updateDatabaseState, logAuditEvent } from '../../services/storageService';
+import type { AppDatabaseState } from '../../services/storageService';
 import { UserAccount } from '../../types/auth';
 import { Prescription } from '../../types/clinical';
 
 interface PharmacyWorkstationProps {
   currentUser: UserAccount;
+  demoData?: AppDatabaseState;
+  demoPatientId?: string;
+  onDemoDispense?: (patientId:string, prescriptionId:string) => void;
 }
 
-export const PharmacyWorkstation: React.FC<PharmacyWorkstationProps> = ({ currentUser }) => {
-  const db = getDatabaseState();
-  const [selectedRxId, setSelectedRxId] = useState<string>(db.prescriptions[0]?.id || '');
+export const PharmacyWorkstation: React.FC<PharmacyWorkstationProps> = ({ currentUser, demoData, demoPatientId, onDemoDispense }) => {
+  const db = demoData ?? getDatabaseState();
+  const [selectedRxId, setSelectedRxId] = useState<string>(demoData?.prescriptions.find(p=>p.patientId===demoPatientId)?.id || db.prescriptions[0]?.id || '');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'PENDING_PHARMACY' | 'VERIFIED' | 'DISPENSED'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -91,6 +95,11 @@ export const PharmacyWorkstation: React.FC<PharmacyWorkstationProps> = ({ curren
 
   // Handle Dispense
   const handleDispense = () => {
+    if (demoData) {
+      // Demo state is owned by the public showcase; never write the hospital ledger.
+      if (selectedRx && selectedRx.status!=='DISPENSED') onDemoDispense?.(selectedRx.patientId,selectedRx.id);
+      return;
+    }
     if (!selectedRx || selectedRx.status === 'DISPENSED') {
       alert('Prescription already dispensed or invalid.');
       return;
