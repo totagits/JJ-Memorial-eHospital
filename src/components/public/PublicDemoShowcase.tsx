@@ -8,6 +8,7 @@ import { ClinicalWorkstation } from '../staff/ClinicalWorkstation';
 import { PharmacyWorkstation } from '../staff/PharmacyWorkstation';
 import { BillingCashierWorkstation } from '../staff/BillingCashierWorkstation';
 import { PatientRegistrationModal } from '../staff/PatientRegistrationModal';
+import { MyHealthDashboard } from '../patient/MyHealthDashboard';
 import type { AppDatabaseState } from '../../services/storageService';
 import type { UserAccount, UserRole } from '../../types/auth';
 import { Activity, ArrowLeft, CalendarDays, CheckCircle2, ClipboardList, CreditCard, FlaskConical, HeartPulse, Hospital, Mail, Pill, RotateCcw, ShieldCheck, Stethoscope, Users } from 'lucide-react';
@@ -50,8 +51,9 @@ const demoRoleMap: Record<Role, UserRole> = {
  */
 function toDemoDashboardState(visits: Visit[]): AppDatabaseState {
   return {
-    patients: visits.map(p=>({id:p.id,mrn:p.id,firstName:p.name.split(' ')[0],lastName:p.name.split(' ').slice(1).join(' '),dateOfBirth:`${Math.max(1900,new Date().getFullYear()-(Number(p.age)||30))}-01-01`,gender:'OTHER',bloodGroup:'N/A',allergies:[]})),
+    patients: visits.map(p=>({id:p.id,mrn:p.id,firstName:p.name.split(' ')[0],lastName:p.name.split(' ').slice(1).join(' '),dateOfBirth:`${Math.max(1900,new Date().getFullYear()-(Number(p.age)||30))}-01-01`,gender:'F',bloodGroup:'N/A',phone:'Fictional — no phone',address:{community:'Sample Community',city:'Monrovia',county:'Montserrado',country:'Liberia'},allergies:[]})),
     queue: visits.filter(p=>p.stage!=='Completed').map(p=>({id:'Q-'+p.id,patientId:p.id,patientName:p.name,patientMrn:p.id,tokenNumber:'Q-'+p.id,priority:p.priority==='Emergency'?'EMERGENCY':p.priority==='Urgent'?'URGENT':'ROUTINE',status:p.stage==='Registered'?'WAITING':'IN_SERVICE'})),
+    appointments: visits.map(p=>({id:'APT-'+p.id,patientId:p.id,patientName:p.name,department:'OPD',clinicianName:'Demo Doctor',reason:p.reason,date:p.date,timeSlot:p.appointment,status:p.stage==='Registered'?'PENDING_CONFIRMATION':'CHECKED_IN'})),
     encounters: visits.filter(p=>!!p.clinicalNote).map(p=>({id:'ENC-'+p.id,patientId:p.id,patientName:p.name,patientMrn:p.id,chiefComplaint:p.reason,diagnoses:[{code:'DEMO',title:p.assessment||'Fictional assessment'}],status:'SIGNED_OFF',createdAt:new Date().toISOString()})),
     labOrders: visits.filter(p=>!!p.test).map(p=>({id:'LAB-'+p.id,patientId:p.id,patientName:p.name,patientMrn:p.id,accessionNumber:'ACC-'+p.id,testName:p.test,category:'Sample Diagnostics',sampleType:'Fictional specimen',status:p.labResult?'RELEASED':'PENDING_VALIDATION',releasedToPatientPortal:!!p.labApproved,results:{value:p.labResult||'',unit:'demo',referenceRange:'sample only',isCritical:false,isAbnormal:false,comments:'Fictional result'}})),
     vitals: visits.filter(p=>!!p.temperature).map(p=>({id:'VIT-'+p.id,patientId:p.id,recordedAt:new Date().toISOString(),recordedBy:'Demo Nurse',triageAcuity:'GREEN_STANDARD',alerts:[],temperatureC:Number(p.temperature),heartRateBpm:Number(p.pulse),systolicBpMmHg:Number(p.bp.split('/')[0]),diastolicBpMmHg:Number(p.bp.split('/')[1]),oxygenSaturationPercent:Number(p.spo2)})),
@@ -122,6 +124,7 @@ export default function PublicDemoShowcase() {
   const demoUser = syntheticDemoUser(role);
   const [showFullDashboard,setShowFullDashboard] = useState(true);
   const [showRegistration,setShowRegistration] = useState(false);
+  const [showPatientOverview,setShowPatientOverview] = useState(true);
   const navigateDashboard = (moduleId:string)=>{
     const mapping: Record<string,Role>={opd:'Doctor',triage:'Nurse',lab:'Laboratory',pharmacy:'Pharmacist',billing:'Finance',command_center:'Administrator',executive_bi:'Administrator'};
     const target = mapping[moduleId];
@@ -258,6 +261,28 @@ export default function PublicDemoShowcase() {
             {receipt&&<button className={secondary} onClick={()=>viewReceipt(patient)}>View / download branded sample PDF receipt</button>}
           </div>}
           {role==='Patient'&&<>
+            <div className="rounded-lg border p-4 bg-slate-50">
+              <div className="flex flex-wrap justify-between items-center gap-3">
+                <div><h3 className="font-bold">Original Patient Health Dashboard</h3><p className="text-xs text-slate-600">Real portal design using fictional records · no actual medical records or official printouts.</p></div>
+                <button className={secondary} onClick={()=>setShowPatientOverview(v=>!v)}>{showPatientOverview?'Hide health dashboard':'Show health dashboard'}</button>
+              </div>
+              {showPatientOverview&&<div className="mt-4">
+                <MyHealthDashboard
+                  demoMode
+                  patient={demoData.patients.find(p=>p.id===selected)||demoData.patients[0]}
+                  appointments={demoData.appointments.filter(a=>a.patientId===selected)}
+                  labOrders={demoData.labOrders.filter(l=>l.patientId===selected&&l.releasedToPatientPortal)}
+                  prescriptions={demoData.prescriptions.filter(p=>p.patientId===selected)}
+                  encounters={demoData.encounters.filter(e=>e.patientId===selected)}
+                  invoices={demoData.invoices.filter(i=>i.patientId===selected)}
+                  receipts={demoData.receipts.filter(r=>r.patientId===selected)}
+                  onOpenAppointmentModal={()=>setNotice('Appointment requests are simulated; use Receptionist to create a fictional appointment.')}
+                  onOpenTelehealth={()=>setNotice('Telehealth is not available in this public fictional demonstration.')}
+                  onNavigateToTab={tab=>setNotice('Selected '+tab+' — see the patient-specific records below.')}
+                />
+              </div>}
+            </div>
+
             <h3 className="font-bold text-lg">Patient self-service portal simulation</h3><p className="text-sm text-slate-600">This demonstration uses only the fictional patient selected in the left panel; it is not an authentication-protected medical record portal.</p>
             <div className="grid sm:grid-cols-2 gap-3">{[['Appointment',patient.date+' at '+patient.appointment],['Visit status',patient.stage],['Medical notes',patient.clinicalNote||'Awaiting doctor'],['Laboratory result',patient.labApproved?patient.labResult:'Pending authorized clinical release'],['Medication',patient.medication||'None prescribed'],['Invoice',money(patient.charge)+' — '+(patient.paid?'Paid (sample)':'Pending (sample)')]].map(([title,value])=><div className="p-4 rounded-lg border bg-slate-50" key={title}><p className="text-xs text-slate-500">{title}</p><p className="font-semibold text-sm mt-1">{value}</p></div>)}</div>
             <div className="border rounded-lg p-4 bg-emerald-50"><h4 className="font-bold text-emerald-950">Billing &amp; payment history</h4>{receipt?<><p className="text-sm mt-2">Paid (simulation): {money(receipt.amount)}</p><p className="text-sm">Receipt: {receipt.number}</p><p className="text-sm">Recorded: {receipt.date}</p><button className={primary+' mt-3'} onClick={()=>viewReceipt(patient)}>View / download PDF receipt</button></>:<p className="text-sm text-slate-600 mt-2">No simulated paid receipts for this patient. Use the Finance workspace to record a sample payment.</p>}</div><h4 className="font-semibold">Patient activity history (fictional)</h4><div className="space-y-2">{(patient.events||[]).slice().reverse().map(event=><div className="border rounded-lg p-3 text-xs" key={event.id}><strong>{event.source}</strong> · {event.at}<p className="mt-1">{event.action}</p><p className="text-slate-500">Ref: {event.id}</p></div>)}</div><h4 className="font-semibold">Care journey</h4><div className="flex flex-wrap gap-2">{['Registration','Appointment','Triage','Consultation','Lab','Pharmacy','Billing'].map(step=><span className="bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-full text-xs" key={step}>{step}</span>)}</div>
