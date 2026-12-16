@@ -28,6 +28,7 @@ import {
   Scissors
 } from 'lucide-react';
 import { getDatabaseState, updateDatabaseState, logAuditEvent } from '../../services/storageService';
+import type { AppDatabaseState } from '../../services/storageService';
 import { postCashierPaymentToGL, postInvoiceBillingToGL } from '../../services/financialLedgerService';
 import { UserAccount } from '../../types/auth';
 import { Invoice, PaymentReceipt, InvoiceLineItem, ChargeItem } from '../../types/finance';
@@ -35,16 +36,19 @@ import { LRD_PER_USD } from '../../data/seedData';
 
 interface BillingCashierWorkstationProps {
   currentUser: UserAccount;
+  demoData?: AppDatabaseState;
+  demoPatientId?: string;
+  onDemoProcessPayment?: (patientId:string,amountUSD:number) => void;
 }
 
-export const BillingCashierWorkstation: React.FC<BillingCashierWorkstationProps> = ({ currentUser }) => {
-  const db = getDatabaseState();
+export const BillingCashierWorkstation: React.FC<BillingCashierWorkstationProps> = ({ currentUser,demoData,demoPatientId,onDemoProcessPayment }) => {
+  const db = demoData ?? getDatabaseState();
   const [activeTab, setActiveTab] = useState<'invoices' | 'new_invoice' | 'receipts'>('invoices');
 
   // Filters & Selection
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'POSTED' | 'PARTIALLY_PAID' | 'PAID' | 'DRAFT'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedInvoiceId, setSelectedInvoiceId] = useState<string>(db.invoices[0]?.id || '');
+  const [selectedInvoiceId, setSelectedInvoiceId] = useState<string>(demoData?.invoices.find(i=>i.patientId===demoPatientId)?.id || db.invoices[0]?.id || '');
 
   // Payment Settlement Form State
   const [paymentAmountUSD, setPaymentAmountUSD] = useState<string>('');
@@ -112,6 +116,15 @@ export const BillingCashierWorkstation: React.FC<BillingCashierWorkstationProps>
   // Handle Cashier Payment Process
   const handleProcessPayment = () => {
     if (!selectedInvoice) return;
+    if (demoData) {
+      if (!onDemoProcessPayment || selectedInvoice.status === 'PAID') return;
+      const remaining = Math.max(0,selectedInvoice.balanceUSD ?? selectedInvoice.totalUSD);
+      const amount=paymentAmountUSD?Number(paymentAmountUSD):remaining;
+      if (!Number.isFinite(amount)||amount<=0) return;
+      onDemoProcessPayment(selectedInvoice.patientId,Math.min(amount,remaining));
+      setPaymentAmountUSD('');
+      return;
+    }
 
     const remainingBal = selectedInvoice.balanceUSD > 0 ? selectedInvoice.balanceUSD : selectedInvoice.totalUSD;
     const enteredUSD = paymentAmountUSD ? parseFloat(paymentAmountUSD) : remainingBal;
@@ -188,6 +201,7 @@ export const BillingCashierWorkstation: React.FC<BillingCashierWorkstationProps>
 
   // Handle New Invoice Creation
   const handleCreateNewInvoice = (isDraft: boolean) => {
+    if (demoData) { alert('New billing services are read-only in this public demo. The sample invoice can be paid from the Invoices tab.'); return; }
     const patient = db.patients.find(p => p.id === newInvPatientId) || db.patients[0];
     if (!patient) return;
 
@@ -284,6 +298,7 @@ export const BillingCashierWorkstation: React.FC<BillingCashierWorkstationProps>
 
   // Handle Refund / Credit Note Request
   const handleRequestRefund = () => {
+    if (demoData) { alert('Refunds require authorized hospital finance access and are disabled in the public demo.'); return; }
     if (!selectedInvoice) return;
     const creditNoteNo = `CRN-${new Date().getFullYear()}-${String(db.creditNotes.length + 43).padStart(5, '0')}`;
 
