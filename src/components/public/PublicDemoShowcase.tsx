@@ -7,6 +7,7 @@ import { LaboratoryWorkstation } from '../staff/LaboratoryWorkstation';
 import { ClinicalWorkstation } from '../staff/ClinicalWorkstation';
 import { PharmacyWorkstation } from '../staff/PharmacyWorkstation';
 import { BillingCashierWorkstation } from '../staff/BillingCashierWorkstation';
+import { PatientRegistrationModal } from '../staff/PatientRegistrationModal';
 import type { AppDatabaseState } from '../../services/storageService';
 import type { UserAccount, UserRole } from '../../types/auth';
 import { Activity, ArrowLeft, CalendarDays, CheckCircle2, ClipboardList, CreditCard, FlaskConical, HeartPulse, Hospital, Mail, Pill, RotateCcw, ShieldCheck, Stethoscope, Users } from 'lucide-react';
@@ -120,6 +121,7 @@ export default function PublicDemoShowcase() {
   const demoData = toDemoDashboardState(visits);
   const demoUser = syntheticDemoUser(role);
   const [showFullDashboard,setShowFullDashboard] = useState(true);
+  const [showRegistration,setShowRegistration] = useState(false);
   const navigateDashboard = (moduleId:string)=>{
     const mapping: Record<string,Role>={opd:'Doctor',triage:'Nurse',lab:'Laboratory',pharmacy:'Pharmacist',billing:'Finance',command_center:'Administrator',executive_bi:'Administrator'};
     const target = mapping[moduleId];
@@ -167,6 +169,26 @@ export default function PublicDemoShowcase() {
             <h4 className="font-semibold">All simulated visits</h4><div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="bg-slate-100 text-left"><th className="p-2">Patient</th><th className="p-2">Care status</th><th className="p-2">Lab</th><th className="p-2">Billing</th></tr></thead><tbody>{visits.map(p=><tr key={p.id} className="border-b"><td className="p-2">{p.name}</td><td className="p-2">{p.stage}</td><td className="p-2">{p.labResult?'Released':p.test?'Ordered':'—'}</td><td className="p-2">{p.paid?'Paid':'Pending'}</td></tr>)}</tbody></table></div><p className="text-xs text-slate-500">For the demonstration, the administrator sees aggregate sample records; this does not grant real administrative permissions.</p>
           </>}
           {role==='Receptionist'&&<>
+            <div className="border border-emerald-200 rounded-lg p-4 bg-emerald-50">
+              <h3 className="font-bold">Original eHospital Patient Registration</h3>
+              <p className="text-sm text-slate-600 mt-1">Try the full Master Patient Index form with fictional information. No real identity data should be entered.</p>
+              <button className={primary+' mt-3'} onClick={()=>setShowRegistration(true)}>Open full registration workstation</button>
+            </div>
+            <PatientRegistrationModal
+              isOpen={showRegistration}
+              currentUser={demoUser}
+              demoData={demoData}
+              onClose={()=>setShowRegistration(false)}
+              onRegisteredSuccess={p=>{
+                const id=p.id;
+                const item:Visit={id,name:(p.firstName+' '+p.lastName).trim(),age:String(Math.max(0,new Date().getFullYear()-new Date(p.dateOfBirth).getFullYear())),
+                  reason:'Fictional registration intake',date:today(),appointment:'09:00',stage:'Checked in',priority:'Routine',
+                  temperature:'',pulse:'',bp:'',spo2:'',clinicalNote:'',assessment:'',test:'',labResult:'',medication:'',dosage:'',dispensed:false,charge:25,paid:false,
+                  events:[{id:'EVT-'+Date.now().toString(36),at:new Date().toLocaleString(),source:'Receptionist',action:'Original MPI registration created fictional patient',destination:'Nurse / Doctor'}]};
+                setVisits(all=>[...all,item]);setSelected(id);log('Fictional patient created through upgraded MPI registration');
+              }}
+            />
+
             <h3 className="font-bold text-lg">Patient registration and appointment desk</h3>
             <form className="grid md:grid-cols-2 gap-3" onSubmit={createVisit}><div><label className={label}>Fictional patient name</label><input required className={field} value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="e.g. Taylor Example"/></div><div><label className={label}>Age (sample)</label><input type="number" min="1" max="110" required className={field} value={form.age} onChange={e=>setForm({...form,age:e.target.value})}/></div><div><label className={label}>Visit reason</label><input className={field} value={form.reason} onChange={e=>setForm({...form,reason:e.target.value})}/></div><div><label className={label}>Appointment date</label><input type="date" className={field} value={form.date} onChange={e=>setForm({...form,date:e.target.value})}/></div><div><label className={label}>Appointment time</label><input type="time" className={field} value={form.appointment} onChange={e=>setForm({...form,appointment:e.target.value})}/></div><div className="flex items-end"><button className={primary} type="submit">Register sample patient</button></div></form>
             <div className="border-t pt-4"><h4 className="font-bold mb-2">Front-desk workflow</h4><p className="text-sm text-slate-600 mb-3">Choose a sample patient from the list, then check them into the clinical queue.</p><button className={primary} type="button" disabled={patient.stage!=='Registered'} onClick={()=>patch({stage:'Checked in'},'Patient checked into simulated queue')}>Check in selected patient</button></div>
