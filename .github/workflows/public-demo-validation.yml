@@ -5,6 +5,7 @@ on:
     paths:
       - 'src/**'
       - 'scripts/accept-public-demo.mjs'
+      - 'server.mjs'
       - 'package*.json'
       - 'vite.config.ts'
       - '.github/workflows/public-demo-validation.yml'
@@ -27,6 +28,8 @@ jobs:
           grep -F "PublicDemoShowcase" src/App.tsx
           grep -F "FICTIONAL DATA ONLY" src/components/public/PublicDemoShowcase.tsx
           grep -F "never" src/components/public/PublicDemoShowcase.tsx || grep -F "Never" src/components/public/PublicDemoShowcase.tsx
+      - name: Validate Node server syntax
+        run: node --check server.mjs
       - name: Build application
         run: npm run build
       - name: Check built demo chunk
