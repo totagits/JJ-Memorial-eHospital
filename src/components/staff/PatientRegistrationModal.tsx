@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, UserPlus, AlertTriangle, CheckCircle2, Printer, ShieldCheck, Search } from 'lucide-react';
 import { getDatabaseState, updateDatabaseState, logAuditEvent, generateNextMRN, findPotentialDuplicates } from '../../services/storageService';
+import type { AppDatabaseState } from '../../services/storageService';
 import { Patient } from '../../types/patient';
 import { UserAccount } from '../../types/auth';
 
@@ -9,6 +10,7 @@ interface PatientRegistrationModalProps {
   onClose: () => void;
   currentUser: UserAccount;
   onRegisteredSuccess: (patient: Patient) => void;
+  demoData?: AppDatabaseState;
 }
 
 export const PatientRegistrationModal: React.FC<PatientRegistrationModalProps> = ({
@@ -16,8 +18,9 @@ export const PatientRegistrationModal: React.FC<PatientRegistrationModalProps> =
   onClose,
   currentUser,
   onRegisteredSuccess,
+  demoData,
 }) => {
-  const db = getDatabaseState();
+  const db = demoData ?? getDatabaseState();
 
   const [formData, setFormData] = useState({
     firstName: '',
@@ -53,7 +56,7 @@ export const PatientRegistrationModal: React.FC<PatientRegistrationModalProps> =
 
   const handlePhoneOrNameBlur = () => {
     if (formData.firstName && formData.lastName && formData.phone) {
-      const dupes = findPotentialDuplicates({
+      const dupes = demoData ? db.patients.filter(p=>p.firstName.toLowerCase()===formData.firstName.toLowerCase()&&p.lastName.toLowerCase()===formData.lastName.toLowerCase()) : findPotentialDuplicates({
         firstName: formData.firstName,
         lastName: formData.lastName,
         dateOfBirth: formData.dateOfBirth,
@@ -79,7 +82,7 @@ export const PatientRegistrationModal: React.FC<PatientRegistrationModalProps> =
       return;
     }
 
-    const mrn = generateNextMRN();
+    const mrn = demoData ? 'DEMO-MRN-'+Date.now().toString().slice(-7) : generateNextMRN();
     const newPatient: Patient = {
       id: `PAT-${Date.now().toString().slice(-5)}`,
       mrn,
@@ -138,6 +141,12 @@ export const PatientRegistrationModal: React.FC<PatientRegistrationModalProps> =
       estimatedWaitMinutes: 10,
     };
 
+    if (demoData) {
+      // The parent owns all fictional state. No hospital persistence or audit writes.
+      setRegisteredPatient(newPatient);
+      onRegisteredSuccess(newPatient);
+      return;
+    }
     updateDatabaseState(draft => {
       draft.patients.unshift(newPatient);
       draft.queue.unshift(newQueueEntry);
@@ -172,7 +181,7 @@ export const PatientRegistrationModal: React.FC<PatientRegistrationModalProps> =
             <UserPlus className="w-5 h-5 text-teal-400" />
             <div>
               <h3 className="font-bold text-sm">Master Patient Index (MPI) Registration</h3>
-              <p className="text-[11px] text-slate-400">Issue Immutable Hospital MRN & Initial Triage Enqueue</p>
+              <p className="text-[11px] text-slate-400">{demoData ? 'FICTIONAL DEMO — Sample MRN and triage handoff' : 'Issue Immutable Hospital MRN & Initial Triage Enqueue'}</p>
             </div>
           </div>
           <button onClick={onClose} className="text-slate-400 hover:text-white p-1 rounded-lg transition-colors cursor-pointer">
@@ -187,7 +196,7 @@ export const PatientRegistrationModal: React.FC<PatientRegistrationModalProps> =
                 <CheckCircle2 className="w-8 h-8" />
               </div>
               <h4 className="text-xl font-extrabold text-slate-900">Registration Successful!</h4>
-              <p className="text-xs text-slate-600">Patient identity recorded in the master database.</p>
+              <p className="text-xs text-slate-600">{demoData ? 'Fictional patient added to this browser session only.' : 'Patient identity recorded in the master database.'}</p>
             </div>
 
             {/* Official Printable Patient Card */}
@@ -195,10 +204,10 @@ export const PatientRegistrationModal: React.FC<PatientRegistrationModalProps> =
               <div className="flex items-center justify-between pb-3 border-b border-slate-200">
                 <div>
                   <span className="font-extrabold text-xs text-slate-900 block">J & J MEMORIAL e-HOSPITAL</span>
-                  <span className="text-[10px] text-slate-500">VOA East Community, Monrovia · Official Patient Card</span>
+                  <span className="text-[10px] text-slate-500">{demoData ? 'FICTIONAL DEMO · Sample patient card' : 'VOA East Community, Monrovia · Official Patient Card'}</span>
                 </div>
                 <span className="text-[10px] font-bold text-teal-800 bg-teal-50 px-2 py-0.5 rounded border border-teal-200">
-                  MPI CERTIFIED
+                  {demoData ? 'SAMPLE ONLY' : 'MPI CERTIFIED'}
                 </span>
               </div>
 
