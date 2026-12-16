@@ -12,6 +12,8 @@ import { StagingPatientPortal } from './components/public/StagingPatientPortal';
 import { PatientRegistryPage } from './components/staff/PatientRegistryPage';
 import { I18nProvider } from './services/i18nService';
 
+const PublicDemoShowcase = lazy(() => import('./components/public/PublicDemoShowcase'));
+
 const demoEnabled = import.meta.env.VITE_ENABLE_DEMO_WORKFLOWS === 'true';
 const DemoStaffWorkspace = demoEnabled && lazy(() => import('./components/staff/DemoWorkspace'));
 const DemoPatientPortal = demoEnabled && lazy(() => import('./components/public/PatientPortalView').then(
@@ -22,7 +24,7 @@ const AppointmentBooking = lazy(() => import('./components/public/AppointmentBoo
 ));
 
 export default function App() {
-  return /^\/staff\/registry\/?$/.test(window.location.pathname) ? <PatientRegistryPage /> : <HospitalApp />;
+  return /^\/demo\/?$/.test(window.location.pathname) ? <Suspense fallback={<p role="status">Loading public demo…</p>}><PublicDemoShowcase /></Suspense> : /^\/staff\/registry\/?$/.test(window.location.pathname) ? <PatientRegistryPage /> : <HospitalApp />;
 }
 
 function HospitalApp() {
