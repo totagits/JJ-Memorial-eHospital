@@ -49,7 +49,7 @@ jobs:
           node scripts/accept-public-demo.mjs
       - name: Run live staging browser acceptance
         env:
-          SHOWCASE_URL: https://jjmemorial-staging.totag.network/demo
+          SHOWCASE_URL: https://jjmemorial-staging.totag.network/demo?utm_source=chatgpt.com
         run: node scripts/accept-public-demo.mjs
       - name: Preserve failing live-browser screenshot
         if: failure()
