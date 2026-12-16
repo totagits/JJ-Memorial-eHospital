@@ -29,6 +29,7 @@ import { Invoice, PaymentReceipt } from '../../types/finance';
 
 interface MyHealthDashboardProps {
   patient: Patient;
+  demoMode?: boolean;
   appointments: Appointment[];
   labOrders: LabOrder[];
   prescriptions: Prescription[];
@@ -42,6 +43,7 @@ interface MyHealthDashboardProps {
 
 export const MyHealthDashboard: React.FC<MyHealthDashboardProps> = ({
   patient,
+  demoMode=false,
   appointments,
   labOrders,
   prescriptions,
@@ -74,6 +76,7 @@ export const MyHealthDashboard: React.FC<MyHealthDashboardProps> = ({
   };
 
   const handlePrintSummary = () => {
+    if (demoMode) { alert('Fictional patient health summary — not an official medical document.'); return; }
     setShowPrintSummary(true);
     setTimeout(() => {
       window.print();
