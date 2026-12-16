@@ -43,4 +43,8 @@ jobs:
             sleep 1
           done
           node scripts/accept-public-demo.mjs
+      - name: Run live staging browser acceptance
+        env:
+          SHOWCASE_URL: https://jjmemorial-staging.totag.network/demo
+        run: node scripts/accept-public-demo.mjs
 
