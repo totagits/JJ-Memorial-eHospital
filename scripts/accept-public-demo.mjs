@@ -11,6 +11,8 @@ let failed = 0;
 const assert = (condition, detail) => {if (!condition) {failed++; console.error('FAIL '+detail);} else console.log('PASS '+detail);};
 const page = await browser.newPage({ acceptDownloads: true, viewport: {width: 1440, height: 900}});
 const errors=[];
+const forbiddenRequests=[];
+page.on('request',req=>{if (/\/api\/registry(?:\/|\?|$)/i.test(req.url())) forbiddenRequests.push(req.url());});
 page.on('pageerror',err=>errors.push(err.message));
 try {
   // Allow a short deployment/reverse-proxy warm-up window without masking
@@ -81,6 +83,7 @@ try {
   await receiptButton.click();
   const d=await download;
   assert(d.suggestedFilename().endsWith('.pdf'),'Patient receipt downloads as PDF');
+  assert(forbiddenRequests.length===0,'No requests to the hospital operational registry from public demo');
   assert(errors.length===0,'No uncaught browser errors: '+errors.join('; '));
 } catch(e) {
   failed++;
