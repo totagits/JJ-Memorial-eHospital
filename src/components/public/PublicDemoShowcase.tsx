@@ -1,98 +1,144 @@
 import React, { useState } from 'react';
-import { Activity, ArrowLeft, CalendarDays, CheckCircle2, ClipboardList, CreditCard, FlaskConical, HeartPulse, Hospital, Mail, Pill, ShieldCheck, Stethoscope, Users } from 'lucide-react';
+import { Activity, ArrowLeft, CalendarDays, CheckCircle2, ClipboardList, CreditCard, FlaskConical, HeartPulse, Hospital, Mail, Pill, RotateCcw, ShieldCheck, Stethoscope, Users } from 'lucide-react';
 
 /**
- * Public client-acquisition walkthrough. Fictional, in-memory records ONLY.
- * Never mount a live hospital workstation or call a hospital API from this route.
+ * PUBLIC, FICTIONAL-DATA-ONLY PRODUCT TOUR.
+ * Never import real staff workspaces, patient registry services, authentication, storage,
+ * or network APIs. All mutations are limited to component memory and reset on refresh.
  */
 type Role = 'Administrator' | 'Receptionist' | 'Doctor' | 'Nurse' | 'Laboratory' | 'Pharmacist' | 'Finance' | 'Patient';
-type DemoPatient = { id: string; name: string; age: number; complaint: string; triage: string; lab: string; prescription: string; bill: number; paid: boolean };
-const starter: DemoPatient[] = [
-  { id: 'DEMO-1001', name: 'Alex Sample', age: 34, complaint: 'Routine consultation', triage: 'Waiting', lab: 'Not ordered', prescription: 'Not issued', bill: 25, paid: false },
-  { id: 'DEMO-1002', name: 'Jordan Example', age: 42, complaint: 'Follow-up consultation', triage: 'Completed', lab: 'Sample result ready', prescription: 'Sample medication', bill: 45, paid: false },
-];
-const roles: { name: Role; text: string }[] = [
-  { name: 'Administrator', text: 'Operational overview' }, { name: 'Receptionist', text: 'Register patients' },
-  { name: 'Doctor', text: 'Clinical encounter' }, { name: 'Nurse', text: 'Triage and vital signs' },
-  { name: 'Laboratory', text: 'Diagnostic results' }, { name: 'Pharmacist', text: 'Prescription dispensing' },
-  { name: 'Finance', text: 'Billing and receipts' }, { name: 'Patient', text: 'Patient experience' },
-];
-const roleInstructions: Record<Role, string> = {
-  Administrator: 'View the overview and track activity across clinical and administrative modules.',
-  Receptionist: 'Register a fictional patient and see the new record appear immediately.',
-  Doctor: 'Select a fictional patient and enter a sample clinical prescription.',
-  Nurse: 'Update a fictional patient triage status.',
-  Laboratory: 'Record a simulated laboratory result.',
-  Pharmacist: 'Update a sample prescription dispensing status.',
-  Finance: 'Mark a simulated invoice as paid; no actual money is collected.',
-  Patient: 'Browse a sample care journey and visit history.',
+type Stage = 'Registered' | 'Checked in' | 'Triaged' | 'Consulted' | 'Lab ordered' | 'Result released' | 'Prescription issued' | 'Dispensed' | 'Completed';
+type Visit = {
+  id: string; name: string; age: string; reason: string; date: string; stage: Stage;
+  appointment: string; priority: string; temperature: string; pulse: string; bp: string; spo2: string;
+  clinicalNote: string; assessment: string; test: string; labResult: string;
+  medication: string; dosage: string; dispensed: boolean; charge: number; paid: boolean;
 };
-const formatMoney = (amount: number) => 'US$' + amount.toFixed(2);
+const initial: Visit[] = [
+  { id:'DEMO-1001', name:'Alex Sample', age:'34', reason:'Routine consultation', date:'2026-12-16', stage:'Registered', appointment:'09:30', priority:'Routine', temperature:'', pulse:'', bp:'', spo2:'', clinicalNote:'', assessment:'', test:'', labResult:'', medication:'', dosage:'', dispensed:false, charge:25, paid:false },
+  { id:'DEMO-1002', name:'Jordan Example', age:'42', reason:'Follow-up consultation', date:'2026-12-16', stage:'Result released', appointment:'11:00', priority:'Routine', temperature:'36.8', pulse:'76', bp:'120/80', spo2:'98', clinicalNote:'Example follow-up note — fictional case.', assessment:'Sample follow-up assessment', test:'Demo blood count', labResult:'Example result: within mock reference range', medication:'', dosage:'', dispensed:false, charge:45, paid:false }
+];
+const roles: {name:Role;subtitle:string; icon:React.ComponentType<{size?:number}>}[] = [
+  {name:'Administrator',subtitle:'Facility dashboard and workflow oversight',icon:Hospital},
+  {name:'Receptionist',subtitle:'Registration, appointments and check-in',icon:ClipboardList},
+  {name:'Doctor',subtitle:'Consultation and orders',icon:Stethoscope},
+  {name:'Nurse',subtitle:'Triage and vital signs',icon:HeartPulse},
+  {name:'Laboratory',subtitle:'Test requests and results',icon:FlaskConical},
+  {name:'Pharmacist',subtitle:'Prescription and dispensing',icon:Pill},
+  {name:'Finance',subtitle:'Billing and sample receipts',icon:CreditCard},
+  {name:'Patient',subtitle:'Personal appointments and visit timeline',icon:CalendarDays}
+];
+const money=(n:number)=>'US$'+n.toFixed(2);
+const field='w-full border border-slate-300 rounded-lg p-2.5 bg-white text-slate-900';
+const label='block text-xs font-bold text-slate-600 mb-1';
+const primary='rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white font-semibold px-4 py-2.5 disabled:opacity-40 disabled:cursor-not-allowed';
+const secondary='rounded-lg border border-slate-300 bg-white hover:bg-slate-50 px-4 py-2.5 font-semibold';
+const timestamp=()=>new Date().toLocaleTimeString();
+const today=()=>new Date().toISOString().slice(0,10);
 
 export default function PublicDemoShowcase() {
-  const [role, setRole] = useState<Role>('Administrator');
-  const [patients, setPatients] = useState<DemoPatient[]>(starter);
-  const [selected, setSelected] = useState(starter[0].id);
-  const [name, setName] = useState('');
-  const [notice, setNotice] = useState('');
-  const person = patients.find(p => p.id === selected) || patients[0];
-  const update = (patch: Partial<DemoPatient>) => {
-    setPatients(all => all.map(p => p.id === selected ? { ...p, ...patch } : p));
-    setNotice('Sample record updated in this browser session.');
+  const [role,setRole]=useState<Role>('Administrator');
+  const [visits,setVisits]=useState<Visit[]>(initial);
+  const [selected,setSelected]=useState(initial[0].id);
+  const [notice,setNotice]=useState('');
+  const [history,setHistory]=useState<string[]>(['Fictional facility demonstration opened']);
+  const [form,setForm]=useState({name:'',age:'30',reason:'General consultation',date:today(),appointment:'09:00'});
+  const [note,setNote]=useState('');
+  const [assessment,setAssessment]=useState('');
+  const [test,setTest]=useState('Demo blood count');
+  const [result,setResult]=useState('Example result: within mock reference range');
+  const [medication,setMedication]=useState('Sample medicine A');
+  const [dosage,setDosage]=useState('Example instruction — not medical advice');
+  const [priority,setPriority]=useState('Routine');
+  const [vitals,setVitals]=useState({temperature:'36.8',pulse:'76',bp:'120/80',spo2:'98'});
+  const [charge,setCharge]=useState('25');
+  const [query,setQuery]=useState('');
+  const patient=visits.find(v=>v.id===selected)||visits[0];
+  const log=(message:string)=>{setNotice(message);setHistory(h=>[timestamp()+' · '+message,...h].slice(0,20));};
+  const patch=(update:Partial<Visit>,message:string)=>{
+    setVisits(items=>items.map(item=>item.id===selected?{...item,...update}:item));
+    log(message+' for '+patient.name);
   };
-  const addPatient = (event: React.FormEvent) => {
-    event.preventDefault();
-    const clean = name.trim().slice(0, 80);
-    if (!clean) return;
-    const id = 'DEMO-' + String(Date.now()).slice(-7);
-    setPatients(p => [...p, { id, name: clean, age: 30, complaint: 'Demo registration', triage: 'Waiting', lab: 'Not ordered', prescription: 'Not issued', bill: 20, paid: false }]);
-    setSelected(id);
-    setName('');
-    setNotice('Fictional patient registered in your demo session.');
+  const reset=()=>{setVisits(initial);setSelected(initial[0].id);setHistory(['Fictional facility demonstration reset']);setNotice('All sample records restored.');};
+  const selectRole=(next:Role)=>{setRole(next);setNotice('');};
+  const createVisit=(e:React.FormEvent)=>{
+    e.preventDefault();
+    const clean=form.name.trim().slice(0,80);
+    if(!clean){setNotice('Enter a fictional name.');return;}
+    const id='DEMO-'+String(Date.now()).slice(-8);
+    const item:Visit={id,name:clean,age:form.age,reason:form.reason.slice(0,160),date:form.date,appointment:form.appointment,stage:'Registered',priority:'Routine',temperature:'',pulse:'',bp:'',spo2:'',clinicalNote:'',assessment:'',test:'',labResult:'',medication:'',dosage:'',dispensed:false,charge:25,paid:false};
+    setVisits(items=>[...items,item]);
+    setSelected(id);setForm({...form,name:''});log('Fictional patient registered and appointment created');
   };
-  const reset = () => { setPatients(starter); setSelected(starter[0].id); setNotice('Demo records restored to their original examples.'); };
-  const moduleAction: Partial<Record<Role, { label: string; act: () => void }>> = {
-    Doctor: { label: 'Issue sample prescription', act: () => update({ prescription: 'Sample medication ordered' }) },
-    Nurse: { label: 'Complete sample triage', act: () => update({ triage: 'Completed' }) },
-    Laboratory: { label: 'Release simulated result', act: () => update({ lab: 'Sample result ready' }) },
-    Pharmacist: { label: 'Dispense sample prescription', act: () => update({ prescription: 'Sample medication dispensed' }) },
-    Finance: { label: 'Mark sample invoice paid', act: () => update({ paid: true }) },
-  };
-  const action = moduleAction[role];
-  const buttons = [Users, ClipboardList, Stethoscope, HeartPulse, FlaskConical, Pill, CreditCard, CalendarDays];
-  return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="bg-emerald-950 text-white border-t-4 border-orange-400">
-        <div className="max-w-6xl mx-auto px-5 py-6 flex flex-wrap items-center justify-between gap-4">
-          <div><p className="text-sm font-semibold tracking-widest text-emerald-200">TOTAG IT SERVICES</p><h1 className="text-3xl font-extrabold">TOTAG eHospital</h1><p className="text-emerald-100">Interactive Healthcare Management Showcase</p></div>
-          <a href="/" className="inline-flex items-center gap-2 rounded-lg border border-emerald-300 px-4 py-2 text-sm hover:bg-emerald-900"><ArrowLeft size={16}/> Hospital website</a>
+  const searched=visits.filter(v=>(v.name+' '+v.id).toLowerCase().includes(query.toLowerCase()));
+  const count=(predicate:(visit:Visit)=>boolean)=>visits.filter(predicate).length;
+  return <div className="min-h-screen bg-slate-50 text-slate-900">
+    <header className="bg-emerald-950 border-t-4 border-orange-400 text-white">
+      <div className="max-w-7xl mx-auto px-5 py-5 flex flex-wrap justify-between items-center gap-4">
+        <div><p className="uppercase tracking-widest text-emerald-200 text-xs font-semibold">TOTAG IT SERVICES · TOTAG GROUP OF COMPANIES LTD</p><h1 className="text-3xl font-extrabold">TOTAG eHospital</h1><p className="text-emerald-100">Interactive Hospital & Clinic Operations — Role-Based Demo</p></div>
+        <a className="flex items-center gap-2 rounded-lg border border-emerald-200 p-3" href="/"><ArrowLeft size={16}/> Hospital website</a>
+      </div>
+    </header>
+    <main className="max-w-7xl mx-auto px-5 py-6 space-y-5">
+      <section className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 flex gap-3"><ShieldCheck size={22} className="shrink-0"/><div><strong>PUBLIC DEMONSTRATION — FICTIONAL DATA ONLY</strong><p>Simulated patient encounters, orders, medication and payments. Do not enter real names or health information. This sandbox does not access clinical systems, collect payments, or give medical advice. Changes reset on refresh.</p></div></section>
+      <section><div className="flex flex-wrap justify-between items-end gap-3 mb-3"><div><h2 className="text-xl font-bold">Choose a role — open its workspace</h2><p className="text-sm text-slate-600">Switch roles at any time to follow the same fictional patient journey across departments.</p></div><button className={secondary} onClick={reset}><RotateCcw size={15} className="inline mr-2"/>Reset demo</button></div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">{roles.map(({name,subtitle,icon:Icon})=><button type="button" key={name} onClick={()=>selectRole(name)} aria-pressed={role===name} className={'text-left rounded-xl border p-4 '+(role===name?'bg-emerald-900 text-white border-emerald-900 shadow-md':'bg-white border-slate-200 hover:border-emerald-600')}><Icon size={22}/><h3 className="font-bold mt-2">{name}</h3><p className={'text-xs mt-1 '+(role===name?'text-emerald-100':'text-slate-500')}>{subtitle}</p></button>)}</div>
+      </section>
+      <section className="grid lg:grid-cols-12 gap-5">
+        <aside className="lg:col-span-3 space-y-4">
+          <div className="rounded-xl bg-white border p-4"><h3 className="font-bold mb-3">Patient list</h3><input className={field} placeholder="Search fictional patients" aria-label="Search fictional patients" value={query} onChange={e=>setQuery(e.target.value)}/><div className="mt-3 space-y-2 max-h-72 overflow-auto">{searched.map(p=><button key={p.id} className={'block w-full p-3 text-left rounded-lg border text-sm '+(selected===p.id?'border-emerald-700 bg-emerald-50':'border-slate-200 hover:bg-slate-50')} onClick={()=>{setSelected(p.id);setNotice('');}}><span className="font-semibold">{p.name}</span><span className="block text-xs text-slate-500">{p.id} · {p.stage}</span></button>)}{searched.length===0&&<p className="text-sm text-slate-500">No demo records match.</p>}</div></div>
+          <div className="rounded-xl bg-emerald-950 text-white p-4"><h3 className="font-bold mb-3">Facility overview</h3><div className="grid grid-cols-2 gap-2 text-sm">{[['Patients',visits.length],['Checked in',count(p=>p.stage!=='Registered')],['Lab requests',count(p=>!!p.test)],['Paid samples',count(p=>p.paid)]].map(([key,value])=><div key={key} className="bg-emerald-900 rounded p-3"><div className="text-xl font-bold">{value}</div><div className="text-xs text-emerald-100">{key}</div></div>)}</div></div>
+        </aside>
+        <div className="lg:col-span-9 rounded-xl border border-slate-200 bg-white p-5 space-y-5">
+          <div className="flex flex-wrap justify-between gap-3 items-start border-b pb-4"><div><span className="text-xs font-bold text-emerald-700 uppercase">Live demo workspace</span><h2 className="text-2xl font-bold">{role}</h2><p className="text-sm text-slate-500">{roles.find(r=>r.name===role)?.subtitle}</p></div><span className="text-xs bg-emerald-50 border border-emerald-200 rounded-full px-3 py-2 text-emerald-800">Sandbox · No login needed</span></div>
+          <div className="rounded-lg bg-slate-50 p-4 border"><div className="flex flex-wrap justify-between gap-2"><div><p className="font-bold">{patient.name} <span className="text-slate-500 font-normal text-sm">({patient.id}, age {patient.age})</span></p><p className="text-sm text-slate-600">{patient.reason} · {patient.date} at {patient.appointment}</p></div><span className="rounded-lg bg-white border px-3 py-2 text-sm font-semibold">{patient.stage}</span></div></div>
+
+          {role==='Administrator'&&<>
+            <h3 className="font-bold text-lg">Hospital operations and management dashboard</h3>
+            <div className="grid sm:grid-cols-4 gap-3">{[['Registered',visits.length],['Consulted',count(p=>!!p.clinicalNote)],['Lab completed',count(p=>!!p.labResult)],['Sample revenue',money(visits.filter(p=>p.paid).reduce((a,p)=>a+p.charge,0))]].map(([k,v])=><div className="border rounded-lg p-4 bg-slate-50" key={k}><p className="text-xs text-slate-500">{k}</p><p className="font-extrabold text-xl">{v}</p></div>)}</div>
+            <h4 className="font-semibold">All simulated visits</h4><div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="bg-slate-100 text-left"><th className="p-2">Patient</th><th className="p-2">Care status</th><th className="p-2">Lab</th><th className="p-2">Billing</th></tr></thead><tbody>{visits.map(p=><tr key={p.id} className="border-b"><td className="p-2">{p.name}</td><td className="p-2">{p.stage}</td><td className="p-2">{p.labResult?'Released':p.test?'Ordered':'—'}</td><td className="p-2">{p.paid?'Paid':'Pending'}</td></tr>)}</tbody></table></div><p className="text-xs text-slate-500">For the demonstration, the administrator sees aggregate sample records; this does not grant real administrative permissions.</p>
+          </>}
+          {role==='Receptionist'&&<>
+            <h3 className="font-bold text-lg">Patient registration and appointment desk</h3>
+            <form className="grid md:grid-cols-2 gap-3" onSubmit={createVisit}><div><label className={label}>Fictional patient name</label><input required className={field} value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="e.g. Taylor Example"/></div><div><label className={label}>Age (sample)</label><input type="number" min="1" max="110" required className={field} value={form.age} onChange={e=>setForm({...form,age:e.target.value})}/></div><div><label className={label}>Visit reason</label><input className={field} value={form.reason} onChange={e=>setForm({...form,reason:e.target.value})}/></div><div><label className={label}>Appointment date</label><input type="date" className={field} value={form.date} onChange={e=>setForm({...form,date:e.target.value})}/></div><div><label className={label}>Appointment time</label><input type="time" className={field} value={form.appointment} onChange={e=>setForm({...form,appointment:e.target.value})}/></div><div className="flex items-end"><button className={primary} type="submit">Register sample patient</button></div></form>
+            <div className="border-t pt-4"><h4 className="font-bold mb-2">Front-desk workflow</h4><p className="text-sm text-slate-600 mb-3">Choose a sample patient from the list, then check them into the clinical queue.</p><button className={primary} type="button" disabled={patient.stage!=='Registered'} onClick={()=>patch({stage:'Checked in'},'Patient checked into simulated queue')}>Check in selected patient</button></div>
+          </>}
+          {role==='Nurse'&&<>
+            <h3 className="font-bold text-lg">Triage and nursing vital signs</h3>
+            <div className="grid md:grid-cols-2 gap-3">{[['temperature','Temperature (°C)'],['pulse','Pulse (bpm)'],['bp','Blood pressure'],['spo2','Oxygen saturation (%)']].map(([key,title])=><div key={key}><label className={label}>{title}</label><input className={field} value={vitals[key as keyof typeof vitals]} onChange={e=>setVitals({...vitals,[key]:e.target.value})}/></div>)}<div><label className={label}>Triage priority</label><select className={field} value={priority} onChange={e=>setPriority(e.target.value)}><option>Routine</option><option>Urgent</option><option>Emergency</option></select></div></div>
+            <button className={primary} onClick={()=>patch({...vitals,priority,stage:'Triaged'},'Simulated triage and vitals saved')}>Save nursing assessment</button><p className="text-xs text-amber-700">Triage priority and vitals here are fictional and not clinical guidance.</p>
+          </>}
+          {role==='Doctor'&&<>
+            <h3 className="font-bold text-lg">Outpatient clinical encounter</h3><p className="text-sm text-slate-600">Recorded vitals: {patient.bp||'not taken'} BP · {patient.temperature||'—'} °C · {patient.pulse||'—'} bpm · {patient.spo2||'—'}% SpO₂</p>
+            <div><label className={label}>Fictional consultation notes</label><textarea rows={3} className={field} value={note} onChange={e=>setNote(e.target.value)} placeholder="Describe a sample visit (fictional details only)"/></div>
+            <div><label className={label}>Sample assessment</label><input className={field} value={assessment} onChange={e=>setAssessment(e.target.value)} placeholder="Example assessment"/></div>
+            <button className={primary} disabled={!note.trim()||!assessment.trim()} onClick={()=>patch({clinicalNote:note,assessment,stage:'Consulted'},'Example encounter recorded')}>Save clinical encounter</button>
+            <div className="border-t pt-4 space-y-3"><h4 className="font-bold">Order diagnostic test</h4><div><label className={label}>Simulated test</label><select className={field} value={test} onChange={e=>setTest(e.target.value)}><option>Demo blood count</option><option>Demo malaria screening</option><option>Demo blood glucose</option></select></div><button className={secondary} onClick={()=>patch({test,labResult:'',stage:'Lab ordered'},'Diagnostic test ordered in sample workflow')}>Send test to laboratory</button></div>
+          </>}
+          {role==='Laboratory'&&<>
+            <h3 className="font-bold text-lg">Laboratory queue and result release</h3><p className="text-sm"><strong>Test ordered:</strong> {patient.test||'No test ordered. Switch to Doctor to create a request.'}</p>
+            <div><label className={label}>Fictional test result</label><textarea rows={3} className={field} value={result} onChange={e=>setResult(e.target.value)}/></div><button className={primary} disabled={!patient.test||!result.trim()} onClick={()=>patch({labResult:result,stage:'Result released'},'Fictional laboratory result released')}>Validate and release example result</button><p className="text-xs text-amber-700">No real specimens or clinical reference values are processed.</p>
+          </>}
+          {role==='Pharmacist'&&<>
+            <h3 className="font-bold text-lg">Pharmacy prescription and dispensing</h3><p className="text-sm text-slate-600">Current prescription: {patient.medication||'None issued'} · {patient.dispensed?'Dispensed':'Not dispensed'}</p>
+            <div className="grid md:grid-cols-2 gap-3"><div><label className={label}>Fictional medication</label><input className={field} value={medication} onChange={e=>setMedication(e.target.value)}/></div><div><label className={label}>Sample instruction</label><input className={field} value={dosage} onChange={e=>setDosage(e.target.value)}/></div></div>
+            <div className="flex flex-wrap gap-2"><button className={secondary} disabled={!medication.trim()} onClick={()=>patch({medication,dosage,dispensed:false,stage:'Prescription issued'},'Sample prescription entered')}>Issue simulated prescription</button><button className={primary} disabled={!patient.medication||patient.dispensed} onClick={()=>patch({dispensed:true,stage:'Dispensed'},'Sample medication marked dispensed')}>Dispense example medication</button></div><p className="text-xs text-amber-700">This is not an actual prescription or medication instruction.</p>
+          </>}
+          {role==='Finance'&&<>
+            <h3 className="font-bold text-lg">Patient billing, payments and receipts</h3>
+            <div className="grid sm:grid-cols-3 gap-3"><div><label className={label}>Sample invoice amount (USD)</label><input type="number" step="0.01" min="0" className={field} value={charge} onChange={e=>setCharge(e.target.value)}/></div><div className="flex items-end"><button className={secondary} onClick={()=>patch({charge:Math.max(0,Number(charge)||0),paid:false},'Sample invoice updated')}>Update sample invoice</button></div><div className="flex items-end"><button disabled={patient.paid} className={primary} onClick={()=>patch({paid:true,stage:'Completed'},'Fictional invoice marked paid')}>Record simulated payment</button></div></div>
+            <div className="border border-dashed rounded-xl p-5 bg-slate-50"><p className="text-xs uppercase text-slate-500 font-bold">Sample receipt · Not valid for payment</p><p className="font-extrabold text-2xl mt-2">{money(patient.charge)}</p><p className="text-sm">Patient: {patient.name} · Reference: {patient.id}</p><p className="text-sm">Status: {patient.paid?'PAID (SIMULATED)':'UNPAID (SIMULATED)'}</p></div>
+          </>}
+          {role==='Patient'&&<>
+            <h3 className="font-bold text-lg">Patient self-service portal simulation</h3><p className="text-sm text-slate-600">This demonstration uses only the fictional patient selected in the left panel; it is not an authentication-protected medical record portal.</p>
+            <div className="grid sm:grid-cols-2 gap-3">{[['Appointment',patient.date+' at '+patient.appointment],['Visit status',patient.stage],['Medical notes',patient.clinicalNote||'Awaiting doctor'],['Laboratory result',patient.labResult||'No released result'],['Medication',patient.medication||'None prescribed'],['Invoice',money(patient.charge)+' — '+(patient.paid?'Paid (sample)':'Pending (sample)')]].map(([title,value])=><div className="p-4 rounded-lg border bg-slate-50" key={title}><p className="text-xs text-slate-500">{title}</p><p className="font-semibold text-sm mt-1">{value}</p></div>)}</div>
+            <h4 className="font-semibold">Care journey</h4><div className="flex flex-wrap gap-2">{['Registration','Appointment','Triage','Consultation','Lab','Pharmacy','Billing'].map(step=><span className="bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-full text-xs" key={step}>{step}</span>)}</div>
+          </>}
+          {notice&&<p role="status" className="flex items-center gap-2 bg-emerald-50 text-emerald-900 border border-emerald-200 p-3 rounded-lg text-sm"><CheckCircle2 size={18}/>{notice}</p>}
+          <div className="border-t pt-4"><h4 className="font-bold mb-2">Navigate the care journey</h4><div className="flex flex-wrap gap-2">{roles.filter(r=>r.name!=='Administrator').map(r=><button className="text-xs px-3 py-2 rounded-lg border hover:bg-slate-50" key={r.name} onClick={()=>selectRole(r.name)}>{r.name} →</button>)}</div></div>
         </div>
-      </header>
-      <main className="max-w-6xl mx-auto px-5 py-7 space-y-6">
-        <div className="rounded-xl border border-amber-300 bg-amber-50 px-5 py-4 text-sm text-amber-950 flex gap-3"><ShieldCheck className="shrink-0" size={22}/><div><strong>PUBLIC DEMONSTRATION — FICTIONAL DATA ONLY</strong><p>This is a self-contained product showcase, not a medical system or actual patient portal. No real patient information, clinical decisions, payments, or hospital records are used. Changes exist only in this browser session and reset on refresh.</p></div></div>
-        <section><h2 className="text-xl font-bold mb-1">Explore by healthcare role</h2><p className="text-slate-600 text-sm mb-4">No account or approval required. Select any role to interact with example workflows.</p>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">{roles.map((item, i) => { const Icon = buttons[i]; return <button key={item.name} onClick={() => { setRole(item.name); setNotice(''); }} className={`text-left rounded-xl border p-4 transition ${role === item.name ? 'bg-emerald-900 text-white border-emerald-900 shadow-lg' : 'bg-white border-slate-200 hover:border-emerald-600'}`}><Icon size={21}/><div className="font-bold mt-2">{item.name}</div><div className={`text-xs mt-1 ${role === item.name ? 'text-emerald-100' : 'text-slate-500'}`}>{item.text}</div></button>; })}</div>
-        </section>
-        <section className="grid lg:grid-cols-3 gap-5">
-          <div className="lg:col-span-2 rounded-xl bg-white border border-slate-200 p-5 shadow-sm">
-            <div className="flex flex-wrap justify-between items-center gap-3"><div><p className="text-xs font-bold text-emerald-700 uppercase">Current workspace</p><h2 className="text-2xl font-bold">{role}</h2></div><button onClick={reset} className="rounded-lg border px-3 py-2 text-sm hover:bg-slate-50">Reset example records</button></div>
-            <p className="text-slate-600 mt-2 text-sm">{roleInstructions[role]}</p>
-            <div className="mt-5"><label htmlFor="patient-select" className="block font-semibold text-sm mb-2">Choose fictional patient</label><select id="patient-select" className="w-full rounded-lg border border-slate-300 p-3 bg-white" value={selected} onChange={e=>{setSelected(e.target.value);setNotice('');}}>{patients.map(p=><option key={p.id} value={p.id}>{p.name} — {p.id}</option>)}</select></div>
-            <div className="grid sm:grid-cols-2 gap-3 mt-4 text-sm">{[
-              ['Patient ID', person.id], ['Visit reason', person.complaint], ['Triage', person.triage],
-              ['Laboratory', person.lab], ['Medication', person.prescription], ['Billing', formatMoney(person.bill) + (person.paid ? ' • paid (simulation)' : ' • unpaid (simulation)')]
-            ].map(([label,value])=><div key={label} className="p-3 bg-slate-50 rounded-lg border border-slate-100"><div className="text-xs text-slate-500">{label}</div><div className="font-semibold mt-1">{value}</div></div>)}</div>
-            {role === 'Receptionist' && <form onSubmit={addPatient} className="mt-5 flex flex-wrap gap-2"><input aria-label="Fictional patient name" required value={name} onChange={e=>setName(e.target.value)} placeholder="Enter fictional patient name" className="flex-1 min-w-44 rounded-lg border border-slate-300 p-3"/><button className="bg-emerald-800 hover:bg-emerald-900 text-white rounded-lg px-5 py-3 font-bold">Register sample patient</button></form>}
-            {action && <button onClick={action.act} className="mt-5 bg-emerald-800 hover:bg-emerald-900 text-white px-5 py-3 rounded-lg font-semibold">{action.label}</button>}
-            {notice && <p role="status" className="mt-4 flex items-center gap-2 text-emerald-800 text-sm"><CheckCircle2 size={17}/>{notice}</p>}
-          </div>
-          <aside className="space-y-4">
-            <div className="rounded-xl bg-emerald-950 text-white p-5"><Hospital size={25}/><h3 className="font-bold text-lg mt-2">Sample facility overview</h3><div className="mt-4 grid grid-cols-2 gap-3">{[['Demo patients', patients.length],['Sample invoices', patients.length],['Triage completed', patients.filter(p=>p.triage==='Completed').length],['Paid examples',patients.filter(p=>p.paid).length]].map(([label,value])=><div key={label} className="bg-emerald-900 rounded-lg p-3"><div className="text-2xl font-bold">{value}</div><div className="text-xs text-emerald-100">{label}</div></div>)}</div></div>
-            <div className="rounded-xl border bg-white p-5"><Activity className="text-emerald-700"/><h3 className="font-bold mt-2">Built for connected operations</h3><p className="text-sm text-slate-600 mt-2">Explore role-aware patient journeys, clinical coordination, diagnostic results, pharmacy workflows and billing concepts.</p><p className="text-xs text-slate-500 mt-2">This lightweight preview does not verify the full production modules.</p></div>
-          </aside>
-        </section>
-        <section className="bg-white rounded-xl border p-6 flex flex-wrap gap-4 items-center justify-between"><div><h2 className="text-xl font-bold">Want this solution for your institution?</h2><p className="text-sm text-slate-600">Request a guided consultation, implementation scope or commercial proposal.</p><p className="text-sm mt-2">TOTAG IT Services · Monrovia, Liberia · +231 777 666 999</p></div><a className="inline-flex items-center gap-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-white px-5 py-3 font-bold" href="mailto:info@totaggroup.com?subject=TOTAG%20eHospital%20Institutional%20Demo%20Inquiry"><Mail size={18}/> Contact TOTAG IT Services</a></section>
-      </main>
-    </div>
-  );
+      </section>
+      <section className="grid md:grid-cols-2 gap-4"><div className="bg-white rounded-xl border p-5"><h3 className="font-bold flex items-center gap-2"><Activity size={18}/> Activity log</h3><ul className="mt-3 text-sm text-slate-600 space-y-2">{history.slice(0,8).map((item,index)=><li key={index} className="border-b pb-2">{item}</li>)}</ul></div><div className="bg-white rounded-xl border p-5"><h3 className="font-bold">Interested in this solution?</h3><p className="text-slate-600 text-sm mt-2">Request a full product demonstration, pricing and institution-specific deployment proposal from TOTAG IT Services, Monrovia, Liberia.</p><a className="inline-flex items-center gap-2 rounded-lg bg-orange-500 text-white font-bold px-4 py-3 mt-4 hover:bg-orange-600" href="mailto:info@totaggroup.com?subject=TOTAG%20eHospital%20Institutional%20Inquiry"><Mail size={18}/> Contact TOTAG IT Services</a><p className="text-sm mt-3">+231 777 666 999 · www.totaggroup.com</p></div></section>
+    </main>
+  </div>;
 }
