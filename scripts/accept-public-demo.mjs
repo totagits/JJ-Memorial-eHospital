@@ -34,5 +34,12 @@ try {
   const d=await download;
   assert(d.suggestedFilename().endsWith('.pdf'),'Patient receipt downloads as PDF');
   assert(errors.length===0,'No uncaught browser errors: '+errors.join('; '));
-} catch(e) {failed++;console.error('FAIL Browser test exception: '+e.message);} finally {await browser.close();}
+} catch(e) {
+  failed++;
+  console.error('FAIL Browser test exception: '+e.message);
+  console.error('Diagnostic URL: '+page.url());
+  console.error('Diagnostic title: '+await page.title().catch(()=>'(unavailable)'));
+  console.error('Diagnostic body: '+(await page.locator('body').innerText({timeout:5000}).catch(()=>'(unavailable)')).slice(0,1800));
+  await page.screenshot({path:'demo-acceptance-failure.png',fullPage:true,timeout:8000}).catch(()=>{});
+} finally {await browser.close();}
 if(failed)process.exit(1);
