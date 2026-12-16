@@ -60,6 +60,7 @@ try {
     await page.getByText('Live demo workspace').waitFor();
     assert(await page.getByRole('heading',{name:role,exact:true}).count()>0,role+' workspace visible');
   }
+  assert(await page.getByText('Original Patient Health Dashboard').count()>0,'Original read-only patient health dashboard rendered');
   // Exercise the original Master Patient Index registration modal with fictional values.
   await page.getByRole('button',{name:/^Receptionist\b/}).first().click();
   await page.getByRole('button',{name:'Open full registration workstation'}).click();
