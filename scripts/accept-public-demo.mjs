@@ -13,8 +13,23 @@ const page = await browser.newPage({ acceptDownloads: true, viewport: {width: 14
 const errors=[];
 page.on('pageerror',err=>errors.push(err.message));
 try {
-  await page.goto(target,{waitUntil:'domcontentloaded',timeout:45000});
-  await page.getByText('PUBLIC DEMONSTRATION — FICTIONAL DATA ONLY').waitFor({timeout:20000});
+  // Allow a short deployment/reverse-proxy warm-up window without masking
+  // consistent failures. Each attempt uses a fresh navigation and verifies content.
+  let loaded = false;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const response = await page.goto(target,{waitUntil:'domcontentloaded',timeout:20000});
+      if (!response?.ok()) throw new Error('HTTP '+response?.status());
+      await page.getByText('PUBLIC DEMONSTRATION — FICTIONAL DATA ONLY').waitFor({timeout:10000});
+      loaded = true;
+      if (attempt>1) console.log('WARN Staging required '+attempt+' attempts to load');
+      break;
+    } catch (error) {
+      console.error('RETRY page load '+attempt+'/3: '+error.message);
+      if (attempt === 3) throw error;
+    }
+  }
+  assert(loaded,'Browser reached public demo page');
   assert(await page.getByText('Upgraded eHospital ERP Dashboard').count()>0,'Upgraded ERP dashboard present');
   assert(await page.getByText('Executive Clinical & Operations Command Center').count()>0,'Real executive component rendered');
   for(const role of ['Receptionist','Doctor','Nurse','Laboratory','Pharmacist','Finance','Patient']){
