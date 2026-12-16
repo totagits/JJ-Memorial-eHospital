@@ -38,9 +38,9 @@ try {
   // workflow defect, and do not silently accept the older simplified demo.
   let newestReady=false;
   for(let rolloutAttempt=1;rolloutAttempt<=4;rolloutAttempt++){
-    await page.getByRole('button',{name:/^Doctor\\b/}).first().click();
+    await page.getByRole('button',{name:/^Doctor\b/}).first().click();
     const doctorReady=await page.getByRole('heading',{name:'Outpatient Consultation & EMR Chart'}).count()>0;
-    await page.getByRole('button',{name:/^Pharmacist\\b/}).first().click();
+    await page.getByRole('button',{name:/^Pharmacist\b/}).first().click();
     const pharmacyReady=await page.getByRole('heading',{name:'Pharmacy & Medication Safety Dispensary'}).count()>0;
     if(doctorReady&&pharmacyReady){newestReady=true;break;}
     console.error('STALE DEPLOYMENT: upgraded operational workstations missing, attempt '+rolloutAttempt+'/4');
