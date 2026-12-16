@@ -60,6 +60,19 @@ try {
     await page.getByText('Live demo workspace').waitFor();
     assert(await page.getByRole('heading',{name:role,exact:true}).count()>0,role+' workspace visible');
   }
+  // Exercise the original Master Patient Index registration modal with fictional values.
+  await page.getByRole('button',{name:/^Receptionist\b/}).first().click();
+  await page.getByRole('button',{name:'Open full registration workstation'}).click();
+  await page.getByText('Master Patient Index (MPI) Registration').waitFor();
+  const mpi=page.locator('div.fixed').first();
+  await mpi.getByPlaceholder('e.g. Marie').fill('MPI');
+  await mpi.getByPlaceholder('e.g. Weah').fill('Example');
+  await mpi.locator('input[type="date"]').fill('1990-04-20');
+  await mpi.getByPlaceholder('+231-770-xxx-xxx').fill('+231-770-000-000');
+  await mpi.getByRole('button',{name:'Issue MRN & Enqueue to Triage'}).click();
+  assert(await page.getByText('Registration Successful!').count()>0,'Original MPI form registers fictional patient');
+  await mpi.locator('button').first().click();
+  assert(await page.getByRole('button',{name:/MPI Example/}).count()>0,'Original MPI registration reaches shared patient list');
   // Complete linked patient journey using one new fictional record.
   const openRole = async name => page.getByRole('button',{name:new RegExp('^'+name+'\\b')}).first().click();
   await openRole('Receptionist');
