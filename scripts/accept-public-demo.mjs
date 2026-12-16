@@ -62,8 +62,9 @@ try {
   await page.getByRole('button',{name:'Approve patient-facing release'}).click();
   await page.getByRole('button',{name:'+ Add to Prescription'}).click();
   await openRole('Pharmacist');
-  assert(await page.getByText(/Order received from Doctor:/).count()>0,'Clinician prescription reaches pharmacy');
-  await page.getByRole('button',{name:'Dispense example medication'}).click();
+  assert(await page.getByRole('heading',{name:'Pharmacy & Medication Safety Dispensary'}).count()>0,'Actual pharmacy workstation rendered');
+  assert(await page.getByText(/Coartem/).count()>0,'Clinician prescription reaches pharmacy');
+  await page.getByRole('button',{name:'Verify QR & Dispense Medication'}).click();
   await openRole('Finance');
   await page.getByRole('button',{name:'Record simulated payment'}).click();
   await openRole('Patient');
