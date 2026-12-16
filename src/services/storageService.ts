@@ -55,7 +55,9 @@ import {
 } from '../data/additionalSeedData';
 import { indexedDbCache } from './indexedDbCacheService';
 
-const STORAGE_KEY = 'jjmemorial_ehospital_db_v1';
+const ISOLATED_DEMO = import.meta.env.VITE_ISOLATED_ENTERPRISE_DEMO === 'true';
+const STORAGE_KEY = ISOLATED_DEMO ? 'totag_erp_public_demo_synthetic_v1' : 'jjmemorial_ehospital_db_v1';
+const browserStore = ISOLATED_DEMO ? sessionStorage : localStorage;
 
 export interface AppDatabaseState {
   facilityConfig: typeof INITIAL_FACILITY_CONFIG;
@@ -107,7 +109,7 @@ export interface AppDatabaseState {
 
 function loadInitialState(): AppDatabaseState {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = browserStore.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       // Ensure required collections exist if upgraded
@@ -359,9 +361,9 @@ function loadInitialState(): AppDatabaseState {
 
 export function saveState(state: AppDatabaseState): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    browserStore.setItem(STORAGE_KEY, JSON.stringify(state));
     // Asynchronously update IndexedDB cache for offline resiliency
-    indexedDbCache.cacheStateToIndexedDB(state).catch(err => {
+    if (!ISOLATED_DEMO) indexedDbCache.cacheStateToIndexedDB(state).catch(err => {
       console.warn('IndexedDB sync error:', err);
     });
   } catch (e) {
@@ -399,7 +401,7 @@ export function subscribeDatabase(listener: (state: AppDatabaseState) => void): 
 
 // Reset database to pristine synthetic state
 export function resetDatabaseToSeed(): AppDatabaseState {
-  localStorage.removeItem(STORAGE_KEY);
+  browserStore.removeItem(STORAGE_KEY);
   currentState = loadInitialState();
   listeners.forEach(fn => fn(currentState));
   return currentState;
