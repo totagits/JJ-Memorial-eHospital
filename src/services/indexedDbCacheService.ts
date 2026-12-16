@@ -88,6 +88,7 @@ class IndexedDbCacheService {
    * Persist complete database state into IndexedDB
    */
   public async cacheStateToIndexedDB(state: AppDatabaseState): Promise<boolean> {
+    if (import.meta.env.VITE_ISOLATED_ENTERPRISE_DEMO === 'true') return false;
     const db = this.db || await this.initPromise;
     if (!db) return false;
 
