@@ -37,20 +37,24 @@ try {
   // BEFORE creating any sample patient. Do not report a stale deployment as a
   // workflow defect, and do not silently accept the older simplified demo.
   let newestReady=false;
-  for(let rolloutAttempt=1;rolloutAttempt<=4;rolloutAttempt++){
+  for(let rolloutAttempt=1;rolloutAttempt<=8;rolloutAttempt++){
     await page.getByRole('button',{name:/^Doctor\b/}).first().click();
     const doctorReady=await page.getByRole('heading',{name:'Outpatient Consultation & EMR Chart'}).count()>0;
     await page.getByRole('button',{name:/^Pharmacist\b/}).first().click();
     const pharmacyReady=await page.getByRole('heading',{name:'Pharmacy & Medication Safety Dispensary'}).count()>0;
-    if(doctorReady&&pharmacyReady){newestReady=true;break;}
-    console.error('STALE DEPLOYMENT: upgraded operational workstations missing, attempt '+rolloutAttempt+'/4');
-    if(rolloutAttempt<4){
-      await page.waitForTimeout(2000);
+    await page.getByRole('button',{name:/^Receptionist\b/}).first().click();
+    const receptionReady=await page.getByRole('button',{name:'Open full registration workstation'}).count()>0;
+    await page.getByRole('button',{name:/^Patient\b/}).first().click();
+    const patientReady=await page.getByText('Original Patient Health Dashboard').count()>0;
+    if(doctorReady&&pharmacyReady&&receptionReady&&patientReady){newestReady=true;break;}
+    console.error('STALE DEPLOYMENT: missing current demo workstation(s)',{rolloutAttempt,doctorReady,pharmacyReady,receptionReady,patientReady});
+    if(rolloutAttempt<8){
+      await page.waitForTimeout(4000);
       await page.reload({waitUntil:'domcontentloaded',timeout:25000});
       await page.getByText('PUBLIC DEMONSTRATION — FICTIONAL DATA ONLY').waitFor({timeout:15000});
     }
   }
-  assert(newestReady,'Expected latest upgraded Doctor and Pharmacy workstations are live');
+  assert(newestReady,'Latest Doctor, Pharmacy, Receptionist and Patient workstations are live');
   if(!newestReady)throw new Error('Staging rollout has not yet reached this commit; check Coolify deployment history');
   await page.getByRole('button',{name:/^Administrator\b/}).first().click();
   assert(await page.getByText('Upgraded eHospital ERP Dashboard').count()>0,'Upgraded ERP dashboard present');
