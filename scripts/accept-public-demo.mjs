@@ -5,6 +5,7 @@
  * This is not a clinical validation or proof of multi-user tenant isolation.
  */
 import { chromium } from 'playwright';
+import { lookup } from 'node:dns/promises';
 const target = process.env.SHOWCASE_URL || 'http://127.0.0.1:4173/demo';
 const browser = await chromium.launch({ headless: true });
 let failed = 0;
@@ -88,6 +89,17 @@ try {
 } catch(e) {
   failed++;
   console.error('FAIL Browser test exception: '+e.message);
+  if (target.startsWith('https://')) {
+    const host=new URL(target).hostname;
+    try { console.error('DNS diagnostic:',host,JSON.stringify(await lookup(host,{all:true}))); }
+    catch (dnsError) { console.error('DNS diagnostic FAILED:',host,dnsError.code||dnsError.message); }
+    for (const path of ['/health/ready','/demo']) {
+      try {
+        const response=await fetch('https://'+host+path,{signal:AbortSignal.timeout(6000)});
+        console.error('HTTP diagnostic:',path,response.status,response.headers.get('server')||'');
+      } catch (networkError) { console.error('HTTP diagnostic FAILED:',path,networkError.cause?.code||networkError.message); }
+    }
+  }
   console.error('Diagnostic URL: '+page.url());
   console.error('Diagnostic title: '+await page.title().catch(()=>'(unavailable)'));
   console.error('Diagnostic body: '+(await page.locator('body').innerText({timeout:5000}).catch(()=>'(unavailable)')).slice(0,1800));
