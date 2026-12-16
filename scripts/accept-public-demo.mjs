@@ -50,10 +50,9 @@ try {
   await openRole('Nurse');
   await page.getByRole('button',{name:'Save Vitals & Route to OPD Clinic'}).click();
   await openRole('Doctor');
-  await page.locator('textarea').first().fill('Fictional clinical encounter for automated acceptance.');
-  await page.locator('input[placeholder="Example assessment"]').fill('Fictional follow-up observation');
-  await page.getByRole('button',{name:'Save clinical encounter'}).click();
-  await page.getByRole('button',{name:'Send test to laboratory'}).click();
+  assert(await page.getByRole('heading',{name:'Outpatient Consultation & EMR Chart'}).count()>0,'Actual eHospital Doctor workstation rendered');
+  await page.getByRole('button',{name:'Digitally Sign & Lock Encounter'}).click();
+  await page.getByRole('button',{name:'Submit Lab Order to LIS'}).click();
   await openRole('Laboratory');
   await page.locator('textarea[placeholder="Enter numerical values, units, or qualitative findings..."]').fill('Example result: within mock reference range');
   await page.getByRole('button',{name:'Authorize & Release Results'}).click();
@@ -61,7 +60,7 @@ try {
   assert(await page.getByText('Pending authorized clinical release').count()>0,'Unapproved laboratory result remains hidden from patient');
   await openRole('Doctor');
   await page.getByRole('button',{name:'Approve patient-facing release'}).click();
-  await page.getByRole('button',{name:'Send sample prescription to Pharmacy'}).click();
+  await page.getByRole('button',{name:'+JSON.stringify('+ Add to Prescription')+'}).click();
   await openRole('Pharmacist');
   assert(await page.getByText(/Order received from Doctor:/).count()>0,'Clinician prescription reaches pharmacy');
   await page.getByRole('button',{name:'Dispense example medication'}).click();
