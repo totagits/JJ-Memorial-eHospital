@@ -86,7 +86,7 @@ try {
   assert(await page.getByText(/Coartem/).count()>0,'Clinician prescription reaches pharmacy');
   await page.getByRole('button',{name:'Verify QR & Dispense Medication'}).click();
   await openRole('Finance');
-  await page.getByRole('button',{name:'Record simulated payment'}).click();
+  await page.getByRole('button',{name:'Record Simulated Payment'}).click();
   await openRole('Patient');
   assert(await page.getByText(/Example result: within mock reference range/).count()>0,'Approved lab result reaches patient');
   assert(await page.getByText(/DEMO-RCPT/).count()>0,'Patient receives referenced simulated payment receipt');
@@ -95,7 +95,7 @@ try {
   console.log('PASS End-to-end fictional registration, triage, consultation, lab, clinician approval, prescription, dispensing, payment and patient history');
   await page.getByRole('button',{name:/^Finance\b/}).first().click();
   await page.getByRole('button',{name:/Jordan Example/}).first().click();
-  const pay=page.getByRole('button',{name:'Record simulated payment'});
+  const pay=page.getByRole('button',{name:'Record Simulated Payment'});
   if(await pay.isEnabled()) await pay.click();
   await page.getByRole('button',{name:/^Patient\b/}).first().click();
   const receiptButton=page.getByRole('button',{name:'View / download PDF receipt'});
