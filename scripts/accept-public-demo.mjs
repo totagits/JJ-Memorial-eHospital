@@ -1,0 +1,38 @@
+/**
+ * Standalone browser-acceptance smoke test for the public self-service demo.
+ * Run against LOCAL preview by default. For a deployed site:
+ *   SHOWCASE_URL=https://jjmemorial-staging.totag.network/demo node scripts/accept-public-demo.mjs
+ * This is not a clinical validation or proof of multi-user tenant isolation.
+ */
+import { chromium } from 'playwright';
+const target = process.env.SHOWCASE_URL || 'http://127.0.0.1:4173/demo';
+const browser = await chromium.launch({ headless: true });
+let failed = 0;
+const assert = (condition, detail) => {if (!condition) {failed++; console.error('FAIL '+detail);} else console.log('PASS '+detail);};
+const page = await browser.newPage({ acceptDownloads: true, viewport: {width: 1440, height: 900}});
+const errors=[];
+page.on('pageerror',err=>errors.push(err.message));
+try {
+  await page.goto(target,{waitUntil:'domcontentloaded',timeout:45000});
+  await page.getByText('PUBLIC DEMONSTRATION — FICTIONAL DATA ONLY').waitFor({timeout:20000});
+  assert(await page.getByText('Upgraded eHospital ERP Dashboard').count()>0,'Upgraded ERP dashboard present');
+  assert(await page.getByText('Executive Clinical & Operations Command Center').count()>0,'Real executive component rendered');
+  for(const role of ['Receptionist','Doctor','Nurse','Laboratory','Pharmacist','Finance','Patient']){
+    await page.getByRole('button',{name: new RegExp('^'+role+'\\b')}).first().click();
+    await page.getByText('Live demo workspace').waitFor();
+    assert(await page.getByRole('heading',{name:role,exact:true}).count()>0,role+' workspace visible');
+  }
+  await page.getByRole('button',{name:/^Finance\b/}).first().click();
+  await page.getByRole('button',{name:/Jordan Example/}).first().click();
+  const pay=page.getByRole('button',{name:'Record simulated payment'});
+  if(await pay.isEnabled()) await pay.click();
+  await page.getByRole('button',{name:/^Patient\b/}).first().click();
+  const receiptButton=page.getByRole('button',{name:'View / download PDF receipt'});
+  assert(await receiptButton.count()>0,'Recorded finance payment surfaced in patient history');
+  const download = page.waitForEvent('download',{timeout:15000});
+  await receiptButton.click();
+  const d=await download;
+  assert(d.suggestedFilename().endsWith('.pdf'),'Patient receipt downloads as PDF');
+  assert(errors.length===0,'No uncaught browser errors: '+errors.join('; '));
+} catch(e) {failed++;console.error('FAIL Browser test exception: '+e.message);} finally {await browser.close();}
+if(failed)process.exit(1);
