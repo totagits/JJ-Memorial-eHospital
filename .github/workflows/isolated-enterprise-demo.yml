@@ -1,0 +1,29 @@
+name: Isolated eHospital Enterprise Demo CI
+on:
+  push:
+    branches: [feature/isolated-enterprise-demo]
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --include=dev --no-audit --no-fund
+      - name: Check isolated demo build
+        run: VITE_ISOLATED_ENTERPRISE_DEMO=true npm run build
+      - name: Check route isolation
+        run: |
+          grep -F "StaffWorkspace" src/components/public/EnterpriseDemoApp.tsx
+          grep -F "PatientPortalView" src/components/public/EnterpriseDemoApp.tsx
+          grep -F "connect-src 'none'" demo-server.mjs
+          grep -F "if (process.env.DATABASE_URL || process.env.REGISTRY_ORIGIN)" demo-server.mjs
+          grep -F "if (import.meta.env.VITE_ISOLATED_ENTERPRISE_DEMO" src/services/indexedDbCacheService.ts
+      - name: Confirm static build contains ERP interface
+        run: |
+          find dist/assets -name '*.js' -type f | xargs grep -l 'Enterprise ERP Demo' | grep -q .
