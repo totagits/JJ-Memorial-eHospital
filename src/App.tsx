@@ -11,6 +11,7 @@ import { ContactPage } from './components/public/ContactPage';
 import { StagingPatientPortal } from './components/public/StagingPatientPortal';
 import { PatientRegistryPage } from './components/staff/PatientRegistryPage';
 import { I18nProvider } from './services/i18nService';
+import { PublicDemoErrorBoundary } from './components/public/PublicDemoErrorBoundary';
 
 const PublicDemoShowcase = lazy(() => import('./components/public/PublicDemoShowcase'));
 
@@ -24,7 +25,7 @@ const AppointmentBooking = lazy(() => import('./components/public/AppointmentBoo
 ));
 
 export default function App() {
-  return /^\/demo\/?$/.test(window.location.pathname) ? <Suspense fallback={<p role="status">Loading public demo…</p>}><PublicDemoShowcase /></Suspense> : /^\/staff\/registry\/?$/.test(window.location.pathname) ? <PatientRegistryPage /> : <HospitalApp />;
+  return /^\/demo\/?$/.test(window.location.pathname) ? <PublicDemoErrorBoundary><Suspense fallback={<p role="status" className="p-6">Loading eHospital demonstration…</p>}><PublicDemoShowcase /></Suspense></PublicDemoErrorBoundary> : /^\/staff\/registry\/?$/.test(window.location.pathname) ? <PatientRegistryPage /> : <HospitalApp />;
 }
 
 function HospitalApp() {
