@@ -25,8 +25,10 @@ export default function EnterpriseDemoApp() {
   const db = getDatabaseState();
   const pick = (role: string): UserAccount => {
     const user = db.users.find(item => item.role === role);
-    if (!user) throw new Error('Missing fictional demo role: ' + role);
-    return user;
+    if (user) return user;
+    // Some staging seeds omit reception. Generate a fictional, browser-only demo profile.
+    const base = db.users.find(item => item.role === 'cashier_billing') || db.users[0];
+    return {...base, id:'DEMO-'+role, username:'demo.'+role, fullName:'Demo '+role.replaceAll('_',' '), email:'demo@example.invalid', role:role as UserAccount['role'], department:'Fictional evaluation facility'};
   };
   const [activeRole, setActiveRole] = useState<(typeof roleChoices)[number]['label']>('Administrator');
   const [selectedUser, setSelectedUser] = useState<UserAccount>(() => pick('medical_director'));
