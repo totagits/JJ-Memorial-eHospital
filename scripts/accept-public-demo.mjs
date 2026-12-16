@@ -22,6 +22,38 @@ try {
     await page.getByText('Live demo workspace').waitFor();
     assert(await page.getByRole('heading',{name:role,exact:true}).count()>0,role+' workspace visible');
   }
+  // Complete linked patient journey using one new fictional record.
+  const openRole = async name => page.getByRole('button',{name:new RegExp('^'+name+'\\b')}).first().click();
+  await openRole('Receptionist');
+  await page.locator('input[placeholder="e.g. Taylor Example"]').fill('Acceptance Example');
+  await page.getByRole('button',{name:'Register sample patient'}).click();
+  assert(await page.getByRole('button',{name:/Acceptance Example/}).count()>0,'Registration creates fictional patient');
+  await page.getByRole('button',{name:'Check in selected patient'}).click();
+  await openRole('Nurse');
+  await page.getByRole('button',{name:'Save nursing assessment'}).click();
+  await openRole('Doctor');
+  await page.locator('textarea').first().fill('Fictional clinical encounter for automated acceptance.');
+  await page.locator('input[placeholder="Example assessment"]').fill('Fictional follow-up observation');
+  await page.getByRole('button',{name:'Save clinical encounter'}).click();
+  await page.getByRole('button',{name:'Send test to laboratory'}).click();
+  await openRole('Laboratory');
+  await page.getByRole('button',{name:'Validate and release example result'}).click();
+  await openRole('Patient');
+  assert(await page.getByText('Pending authorized clinical release').count()>0,'Unapproved laboratory result remains hidden from patient');
+  await openRole('Doctor');
+  await page.getByRole('button',{name:'Approve patient-facing release'}).click();
+  await page.getByRole('button',{name:'Send sample prescription to Pharmacy'}).click();
+  await openRole('Pharmacist');
+  assert(await page.getByText(/Order received from Doctor:/).count()>0,'Clinician prescription reaches pharmacy');
+  await page.getByRole('button',{name:'Dispense example medication'}).click();
+  await openRole('Finance');
+  await page.getByRole('button',{name:'Record simulated payment'}).click();
+  await openRole('Patient');
+  assert(await page.getByText(/Example result: within mock reference range/).count()>0,'Approved lab result reaches patient');
+  assert(await page.getByText(/DEMO-RCPT/).count()>0,'Patient receives referenced simulated payment receipt');
+  await openRole('Administrator');
+  assert(await page.getByText('Acceptance Example').count()>0,'Administrator sees completed patient journey');
+  console.log('PASS End-to-end fictional registration, triage, consultation, lab, clinician approval, prescription, dispensing, payment and patient history');
   await page.getByRole('button',{name:/^Finance\b/}).first().click();
   await page.getByRole('button',{name:/Jordan Example/}).first().click();
   const pay=page.getByRole('button',{name:'Record simulated payment'});
