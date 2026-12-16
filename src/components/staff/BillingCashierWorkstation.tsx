@@ -121,6 +121,7 @@ export const BillingCashierWorkstation: React.FC<BillingCashierWorkstationProps>
       const remaining = Math.max(0,selectedInvoice.balanceUSD ?? selectedInvoice.totalUSD);
       const amount=paymentAmountUSD?Number(paymentAmountUSD):remaining;
       if (!Number.isFinite(amount)||amount<=0) return;
+      if (amount < remaining - 0.001) { alert('This public demonstration supports full simulated settlement only.'); return; }
       onDemoProcessPayment(selectedInvoice.patientId,Math.min(amount,remaining));
       setPaymentAmountUSD('');
       return;
