@@ -4,6 +4,7 @@ on:
     branches: [JJ-Memorial-staging]
     paths:
       - 'src/**'
+      - 'scripts/accept-public-demo.mjs'
       - 'package*.json'
       - 'vite.config.ts'
       - '.github/workflows/public-demo-validation.yml'
@@ -47,4 +48,11 @@ jobs:
         env:
           SHOWCASE_URL: https://jjmemorial-staging.totag.network/demo
         run: node scripts/accept-public-demo.mjs
+      - name: Preserve failing live-browser screenshot
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-demo-browser-failure
+          path: demo-acceptance-failure.png
+          if-no-files-found: ignore
 
