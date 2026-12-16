@@ -84,7 +84,7 @@ export const PatientRegistrationModal: React.FC<PatientRegistrationModalProps> =
 
     const mrn = demoData ? 'DEMO-MRN-'+Date.now().toString().slice(-7) : generateNextMRN();
     const newPatient: Patient = {
-      id: `PAT-${Date.now().toString().slice(-5)}`,
+      id: `${demoData ? 'DEMO-PAT' : 'PAT'}-${Date.now().toString().slice(-5)}`,
       mrn,
       nationalId: formData.nationalId ? formData.nationalId.trim() : undefined,
       firstName: formData.firstName.trim(),
