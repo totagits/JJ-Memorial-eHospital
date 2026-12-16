@@ -60,7 +60,7 @@ try {
   assert(await page.getByText('Pending authorized clinical release').count()>0,'Unapproved laboratory result remains hidden from patient');
   await openRole('Doctor');
   await page.getByRole('button',{name:'Approve patient-facing release'}).click();
-  await page.getByRole('button',{name:'+JSON.stringify('+ Add to Prescription')+'}).click();
+  await page.getByRole('button',{name:'+ Add to Prescription'}).click();
   await openRole('Pharmacist');
   assert(await page.getByText(/Order received from Doctor:/).count()>0,'Clinician prescription reaches pharmacy');
   await page.getByRole('button',{name:'Dispense example medication'}).click();
