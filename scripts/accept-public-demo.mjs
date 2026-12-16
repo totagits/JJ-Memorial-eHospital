@@ -52,7 +52,7 @@ try {
   }
   assert(newestReady,'Expected latest upgraded Doctor and Pharmacy workstations are live');
   if(!newestReady)throw new Error('Staging rollout has not yet reached this commit; check Coolify deployment history');
-  await page.getByRole('button',{name:/^Administrator\\b/}).first().click();
+  await page.getByRole('button',{name:/^Administrator\b/}).first().click();
   assert(await page.getByText('Upgraded eHospital ERP Dashboard').count()>0,'Upgraded ERP dashboard present');
   assert(await page.getByText('Executive Clinical & Operations Command Center').count()>0,'Real executive component rendered');
   for(const role of ['Receptionist','Doctor','Nurse','Laboratory','Pharmacist','Finance','Patient']){
