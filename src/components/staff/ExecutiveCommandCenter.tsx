@@ -19,8 +19,8 @@ import {
 import { getDatabaseState } from '../../services/storageService';
 import { LRD_PER_USD } from '../../data/seedData';
 
-export const ExecutiveCommandCenter: React.FC = () => {
-  const db = getDatabaseState();
+export const ExecutiveCommandCenter: React.FC<{ demoData?: ReturnType<typeof getDatabaseState> }> = ({ demoData }) => {
+  const db = demoData ?? getDatabaseState();
   const [selectedMonth, setSelectedMonth] = useState('November 2026');
   const [showHmisReport, setShowHmisReport] = useState(false);
 
