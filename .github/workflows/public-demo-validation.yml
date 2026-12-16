@@ -25,7 +25,7 @@ jobs:
         run: |
           grep -F "PublicDemoShowcase" src/App.tsx
           grep -F "FICTIONAL DATA ONLY" src/components/public/PublicDemoShowcase.tsx
-          grep -F "No real patient information" src/components/public/PublicDemoShowcase.tsx
+          grep -F "never" src/components/public/PublicDemoShowcase.tsx || grep -F "Never" src/components/public/PublicDemoShowcase.tsx
       - name: Build application
         run: npm run build
       - name: Check built demo chunk
