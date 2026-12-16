@@ -34,6 +34,13 @@ app.use((_request, response, next) => {
   next();
 });
 app.use(compression());
+// Restrict public product showcase: no browser-initiated requests to hospital services.
+// The operational /api/registry endpoints and protected staff application stay separate.
+app.use(/^\\/demo\\/?$/, (_request, response, next) => {
+  response.set('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'");
+  response.set('Cache-Control', 'no-store');
+  next();
+});
 
 app.get('/health/ready', async (_request, response) => {
   response.set('Cache-Control', 'no-store');
