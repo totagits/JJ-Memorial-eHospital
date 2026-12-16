@@ -4,6 +4,7 @@ import { RoleDashboard } from '../staff/RoleDashboard';
 import { ExecutiveCommandCenter } from '../staff/ExecutiveCommandCenter';
 import { TriageNursingWorkstation } from '../staff/TriageNursingWorkstation';
 import { LaboratoryWorkstation } from '../staff/LaboratoryWorkstation';
+import { ClinicalWorkstation } from '../staff/ClinicalWorkstation';
 import type { AppDatabaseState } from '../../services/storageService';
 import type { UserAccount, UserRole } from '../../types/auth';
 import { Activity, ArrowLeft, CalendarDays, CheckCircle2, ClipboardList, CreditCard, FlaskConical, HeartPulse, Hospital, Mail, Pill, RotateCcw, ShieldCheck, Stethoscope, Users } from 'lucide-react';
@@ -46,14 +47,14 @@ const demoRoleMap: Record<Role, UserRole> = {
  */
 function toDemoDashboardState(visits: Visit[]): AppDatabaseState {
   return {
-    patients: visits.map(p=>({id:p.id,mrn:p.id,firstName:p.name.split(' ')[0],lastName:p.name.split(' ').slice(1).join(' ')})),
+    patients: visits.map(p=>({id:p.id,mrn:p.id,firstName:p.name.split(' ')[0],lastName:p.name.split(' ').slice(1).join(' '),dateOfBirth:`${Math.max(1900,new Date().getFullYear()-(Number(p.age)||30))}-01-01`,gender:'OTHER',bloodGroup:'N/A',allergies:[]})),
     queue: visits.filter(p=>p.stage!=='Completed').map(p=>({id:'Q-'+p.id,patientId:p.id,patientName:p.name,patientMrn:p.id,tokenNumber:'Q-'+p.id,priority:p.priority==='Emergency'?'EMERGENCY':p.priority==='Urgent'?'URGENT':'ROUTINE',status:p.stage==='Registered'?'WAITING':'IN_SERVICE'})),
-    encounters: visits.filter(p=>!!p.clinicalNote).map(p=>({id:'ENC-'+p.id,patientId:p.id})),
+    encounters: visits.filter(p=>!!p.clinicalNote).map(p=>({id:'ENC-'+p.id,patientId:p.id,patientName:p.name,patientMrn:p.id,chiefComplaint:p.reason,diagnoses:[{code:'DEMO',title:p.assessment||'Fictional assessment'}],status:'SIGNED_OFF',createdAt:new Date().toISOString()})),
     labOrders: visits.filter(p=>!!p.test).map(p=>({id:'LAB-'+p.id,patientId:p.id,patientName:p.name,patientMrn:p.id,accessionNumber:'ACC-'+p.id,testName:p.test,category:'Sample Diagnostics',sampleType:'Fictional specimen',status:p.labResult?'RELEASED':'PENDING_VALIDATION',releasedToPatientPortal:!!p.labApproved,results:{value:p.labResult||'',unit:'demo',referenceRange:'sample only',isCritical:false,isAbnormal:false,comments:'Fictional result'}})),
-    vitals: visits.filter(p=>!!p.temperature).map(p=>({id:'VIT-'+p.id,patientId:p.id,temperatureC:Number(p.temperature),heartRateBpm:Number(p.pulse),systolicBpMmHg:Number(p.bp.split('/')[0]),diastolicBpMmHg:Number(p.bp.split('/')[1]),oxygenSaturationPercent:Number(p.spo2)})),
+    vitals: visits.filter(p=>!!p.temperature).map(p=>({id:'VIT-'+p.id,patientId:p.id,recordedAt:new Date().toISOString(),recordedBy:'Demo Nurse',triageAcuity:'GREEN_STANDARD',alerts:[],temperatureC:Number(p.temperature),heartRateBpm:Number(p.pulse),systolicBpMmHg:Number(p.bp.split('/')[0]),diastolicBpMmHg:Number(p.bp.split('/')[1]),oxygenSaturationPercent:Number(p.spo2)})),
     invoices: visits.map(p=>({id:'INV-'+p.id,status:p.paid?'PAID':'POSTED',totalUSD:p.charge})),
     receipts: visits.filter(p=>p.paid).map(p=>({id:p.receiptNumber||'DEMO',amountUSD:p.paidAmount??p.charge,amountLRD:0})),
-    beds:[],inventory:[],prescriptions:visits.filter(p=>!!p.medication).map(p=>({id:'RX-'+p.id,status:p.dispensed?'DISPENSED':'PENDING_PHARMACY'})),
+    beds:[],inventory:[],prescriptions:visits.filter(p=>!!p.medication).map(p=>({id:'RX-'+p.id,patientId:p.id,patientMrn:p.id,patientName:p.name,medicationName:p.medication,genericName:p.medication,dosage:p.dosage,prescribingDoctor:'Demo Doctor',status:p.dispensed?'DISPENSED':'VERIFIED',totalQuantity:1,frequency:'Sample only',durationDays:1,instructions:'Fictional example'})),
     users: roles.map((r,i)=>({id:'D-'+i,status:'active',role:demoRoleMap[r.name]})),
     auditLogs:visits.flatMap(p=>p.events||[]),
   } as unknown as AppDatabaseState;
@@ -185,15 +186,19 @@ export default function PublicDemoShowcase() {
               }}
             />
           </div>}
-          {role==='Doctor'&&<>
-            <h3 className="font-bold text-lg">Outpatient clinical encounter</h3><p className="text-sm text-slate-600">Recorded vitals: {patient.bp||'not taken'} BP · {patient.temperature||'—'} °C · {patient.pulse||'—'} bpm · {patient.spo2||'—'}% SpO₂</p>
-            <div><label className={label}>Fictional consultation notes</label><textarea rows={3} className={field} value={note} onChange={e=>setNote(e.target.value)} placeholder="Describe a sample visit (fictional details only)"/></div>
-            <div><label className={label}>Sample assessment</label><input className={field} value={assessment} onChange={e=>setAssessment(e.target.value)} placeholder="Example assessment"/></div>
-            <button className={primary} disabled={!note.trim()||!assessment.trim()||(!patient.temperature&&patient.stage!=='Triaged')} onClick={()=>patch({clinicalNote:note,assessment,stage:'Consulted'},'Example encounter recorded')}>Save clinical encounter</button>
-            <div className="border-t pt-4 space-y-3"><h4 className="font-bold">Order diagnostic test</h4><div><label className={label}>Simulated test</label><select className={field} value={test} onChange={e=>setTest(e.target.value)}><option>Demo blood count</option><option>Demo malaria screening</option><option>Demo blood glucose</option></select></div><button className={secondary} disabled={!patient.clinicalNote} onClick={()=>patch({test,labResult:'',labApproved:false,stage:'Lab ordered'},'Diagnostic test ordered in sample workflow')}>Send test to laboratory</button></div>
+          {role==='Doctor'&&<div className="space-y-3">
+            <p className="text-sm text-emerald-800">Original eHospital clinical consultation interface · all sample actions remain in this fictional browser session.</p>
+            <ClinicalWorkstation
+              key={'doctor-'+selected}
+              currentUser={demoUser}
+              demoData={demoData}
+              demoPatientId={selected}
+              onDemoOrderLab={(id,testName)=>{if(id===selected)patch({test:testName,labResult:'',labApproved:false,stage:'Lab ordered'},'Doctor ordered fictional diagnostic test for laboratory');}}
+              onDemoPrescribe={(id,medication,dosage)=>{if(id===selected)patch({medication,dosage,dispensed:false,stage:'Prescription issued'},'Doctor issued fictional prescription to Pharmacy');}}
+              onDemoSignEncounter={(id,clinicalNote,assessment)=>{if(id===selected)patch({clinicalNote,assessment,stage:'Consulted'},'Doctor signed fictional consultation encounter');}}
+            />
             {patient.labResult&&!patient.labApproved&&<div className="border border-amber-300 rounded-lg p-3 bg-amber-50"><h4 className="font-bold">Laboratory result awaiting clinician approval</h4><p className="text-sm mt-1">{patient.labResult}</p><button className={primary+' mt-2'} onClick={()=>patch({labApproved:true},'Clinician approved release of simulated result to patient portal')}>Approve patient-facing release</button></div>}
-            <div className="border-t pt-4"><h4 className="font-bold mb-2">Prescribe sample medication</h4><div className="grid md:grid-cols-2 gap-3"><div><label className={label}>Sample medication</label><input className={field} value={medication} onChange={e=>setMedication(e.target.value)}/></div><div><label className={label}>Fictional instruction</label><input className={field} value={dosage} onChange={e=>setDosage(e.target.value)}/></div></div><button className={primary+' mt-3'} disabled={!patient.clinicalNote||!medication.trim()} onClick={()=>patch({medication,dosage,dispensed:false,stage:'Prescription issued'},'Clinician issued fictional prescription to Pharmacy')}>Send sample prescription to Pharmacy</button></div>
-          </>}
+          </div>}
           {role==='Laboratory'&&<div className="space-y-3">
             <p className="text-sm text-emerald-800">Original eHospital laboratory interface · results return for Doctor approval before patient release.</p>
             <LaboratoryWorkstation
