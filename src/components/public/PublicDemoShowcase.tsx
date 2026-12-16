@@ -54,7 +54,6 @@ export default function PublicDemoShowcase() {
   const [vitals,setVitals]=useState({temperature:'36.8',pulse:'76',bp:'120/80',spo2:'98'});
   const [charge,setCharge]=useState('25');
   const [query,setQuery]=useState('');
-  const receipt = patientReceipt(visits.find(v=>v.id===selected)||visits[0]);
   const patient=visits.find(v=>v.id===selected)||visits[0];
   const log=(message:string)=>{setNotice(message);setHistory(h=>[timestamp()+' · '+message,...h].slice(0,20));};
   const patch=(update:Partial<Visit>,message:string)=>{
@@ -78,6 +77,7 @@ export default function PublicDemoShowcase() {
     if(patient.paid)return;
     patch({paid:true,paidAt:new Date().toLocaleString(),paidAmount:patient.charge,receiptNumber:'DEMO-RCPT-'+patient.id+'-'+Date.now().toString().slice(-6),stage:'Completed'},'Fictional payment and receipt recorded');
   };
+  const receipt = patientReceipt(patient);
   const searched=visits.filter(v=>(v.name+' '+v.id).toLowerCase().includes(query.toLowerCase()));
   const count=(predicate:(visit:Visit)=>boolean)=>visits.filter(predicate).length;
   return <div className="min-h-screen bg-slate-50 text-slate-900">
