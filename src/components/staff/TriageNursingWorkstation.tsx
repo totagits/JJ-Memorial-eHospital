@@ -1,16 +1,21 @@
 import React, { useState } from 'react';
 import { Activity, AlertTriangle, CheckCircle2, User, Clock, Heart, Plus } from 'lucide-react';
 import { getDatabaseState, updateDatabaseState, logAuditEvent } from '../../services/storageService';
+import type { AppDatabaseState } from '../../services/storageService';
 import { UserAccount } from '../../types/auth';
 import { VitalSignObservation } from '../../types/clinical';
 
 interface TriageNursingWorkstationProps {
   currentUser: UserAccount;
+  /** Public demo only: renders real clinical UI on caller-provided fictional data. */
+  demoData?: AppDatabaseState;
+  demoPatientId?: string;
+  onDemoSaveVitals?: (patientId: string, observation: VitalSignObservation) => void;
 }
 
-export const TriageNursingWorkstation: React.FC<TriageNursingWorkstationProps> = ({ currentUser }) => {
-  const db = getDatabaseState();
-  const [selectedPatientId, setSelectedPatientId] = useState<string>('PAT-004'); // Tamba Koiyan or other
+export const TriageNursingWorkstation: React.FC<TriageNursingWorkstationProps> = ({ currentUser, demoData, demoPatientId, onDemoSaveVitals }) => {
+  const db = demoData ?? getDatabaseState();
+  const [selectedPatientId, setSelectedPatientId] = useState<string>(demoPatientId || db.patients[0]?.id || 'PAT-004'); // Tamba Koiyan or other
   const [temp, setTemp] = useState('38.2');
   const [pulse, setPulse] = useState('110');
   const [respRate, setRespRate] = useState('22');
@@ -59,6 +64,11 @@ export const TriageNursingWorkstation: React.FC<TriageNursingWorkstationProps> =
       alerts,
     };
 
+    if (demoData) {
+      // Fail closed: public demo actions must never fall through to operational persistence.
+      if (!onDemoSaveVitals) return;
+      onDemoSaveVitals(patient.id, newObservation);
+    } else {
     updateDatabaseState(draft => {
       draft.vitals.unshift(newObservation);
       // Promote queue priority if Red or Yellow
@@ -81,6 +91,8 @@ export const TriageNursingWorkstation: React.FC<TriageNursingWorkstationProps> =
       ipAddress: 'Triage Nurse Desk',
       status: 'SUCCESS',
     });
+
+    }
 
     setSavedSuccess(true);
     setTimeout(() => setSavedSuccess(false), 3000);
