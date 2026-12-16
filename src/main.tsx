@@ -10,5 +10,6 @@ createRoot(document.getElementById('root')!).render(
   </ErrorBoundary>
 );
 
-registerServiceWorker();
+// Never install the hospital service worker in the isolated public evaluation build.
+if (import.meta.env.VITE_ISOLATED_ENTERPRISE_DEMO !== 'true') registerServiceWorker();
 
