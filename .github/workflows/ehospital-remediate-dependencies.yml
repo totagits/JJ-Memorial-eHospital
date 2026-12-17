@@ -1,0 +1,43 @@
+name: eHospital controlled dependency remediation
+on:
+  push:
+    branches: [JJ-Memorial-staging]
+    paths:
+      - '.github/workflows/ehospital-remediate-dependencies.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  patch-lockfile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: JJ-Memorial-staging
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Apply audit-compatible nonbreaking dependency updates
+        run: npm audit fix --package-lock-only --no-fund
+      - name: Reinstall exact repaired dependency tree
+        run: npm ci --include=dev --no-audit --no-fund
+      - name: Reject remaining high / critical security advisories
+        run: npm audit --omit=dev --audit-level=high
+      - name: Verify application server syntax, isolation and bundle
+        run: |
+          node --check server.mjs
+          node scripts/check-demo-security.mjs
+          npm run build
+      - name: Commit reviewed lockfile remediation to staging
+        run: |
+          if git diff --quiet -- package-lock.json; then
+            echo 'Lockfile already safe; no commit required.'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add package-lock.json
+          git commit -m 'security: patch vulnerable locked dependency versions'
+          git push origin HEAD:JJ-Memorial-staging
