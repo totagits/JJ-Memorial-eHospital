@@ -1,0 +1,38 @@
+name: eHospital public-demo security review
+on:
+  schedule:
+    - cron: '0 7 * * 1'
+  workflow_dispatch:
+  push:
+    branches: [JJ-Memorial-staging]
+    paths:
+      - 'registry.mjs'
+      - 'server.mjs'
+      - 'src/**'
+      - 'package*.json'
+      - 'scripts/check-demo-security.mjs'
+      - '.github/workflows/ehospital-security.yml'
+permissions:
+  contents: read
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --include=dev --no-fund --no-audit
+      - name: Verify demo isolation source guards
+        run: node scripts/check-demo-security.mjs
+      - name: Check production dependencies for high severity vulnerabilities
+        run: npm audit --omit=dev --audit-level=high
+      - name: Security gate summary
+        if: always()
+        run: |
+          echo '## eHospital security gate' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Inspects static protections, auth barriers, and dependency advisories. This is not a penetration test or certification.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Failed jobs require investigation before broad promotional release.' >> "$GITHUB_STEP_SUMMARY"
