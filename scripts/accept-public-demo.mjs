@@ -137,9 +137,9 @@ try {
     const response=await mobile.goto(target,{waitUntil:'domcontentloaded',timeout:25000});
     assert(!!response?.ok(),'Mobile demo URL returns a successful response');
     await mobile.getByText('PUBLIC DEMONSTRATION — FICTIONAL DATA ONLY').waitFor({timeout:15000});
-    assert(await mobile.getByRole('button',{name:/^Patient\\b/}).count()>0,'Mobile viewport exposes role navigation');
+    assert(await mobile.getByRole('button',{name:/^Patient\b/}).count()>0,'Mobile viewport exposes role navigation');
     assert(await mobile.getByText('Acceptance Example').count()===0,'Fictional desktop patient does not leak into independent session');
-    await mobile.getByRole('button',{name:/^Patient\\b/}).first().click();
+    await mobile.getByRole('button',{name:/^Patient\b/}).first().click();
     assert(await mobile.getByText('Original Patient Health Dashboard').count()>0,'Mobile renders original patient health dashboard');
     assert(await mobile.getByText('Billing & payment history').count()>0,'Mobile can reach patient billing history');
     assert(mobileErrors.length===0,'No mobile JavaScript errors: '+mobileErrors.join('; '));
