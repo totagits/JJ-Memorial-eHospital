@@ -124,6 +124,29 @@ try {
   assert(d.suggestedFilename().endsWith('.pdf'),'Patient receipt downloads as PDF');
   assert(forbiddenRequests.length===0,'No requests to the hospital operational registry from public demo');
   assert(errors.length===0,'No uncaught browser errors: '+errors.join('; '));
+  // Independent mobile session must not inherit any fictional transactions
+  // or newly registered sample patients from the desktop browser.
+  const mobileContext = await browser.newContext({
+    viewport:{width:390,height:844},isMobile:true,hasTouch:true,
+    acceptDownloads:true
+  });
+  const mobile = await mobileContext.newPage();
+  const mobileErrors=[];
+  mobile.on('pageerror',error=>mobileErrors.push(error.message));
+  try {
+    const response=await mobile.goto(target,{waitUntil:'domcontentloaded',timeout:25000});
+    assert(!!response?.ok(),'Mobile demo URL returns a successful response');
+    await mobile.getByText('PUBLIC DEMONSTRATION — FICTIONAL DATA ONLY').waitFor({timeout:15000});
+    assert(await mobile.getByRole('button',{name:/^Patient\\b/}).count()>0,'Mobile viewport exposes role navigation');
+    assert(await mobile.getByText('Acceptance Example').count()===0,'Fictional desktop patient does not leak into independent session');
+    await mobile.getByRole('button',{name:/^Patient\\b/}).first().click();
+    assert(await mobile.getByText('Original Patient Health Dashboard').count()>0,'Mobile renders original patient health dashboard');
+    assert(await mobile.getByText('Billing & payment history').count()>0,'Mobile can reach patient billing history');
+    assert(mobileErrors.length===0,'No mobile JavaScript errors: '+mobileErrors.join('; '));
+  } finally {
+    await mobileContext.close();
+  }
+
 } catch(e) {
   failed++;
   console.error('FAIL Browser test exception: '+e.message);
