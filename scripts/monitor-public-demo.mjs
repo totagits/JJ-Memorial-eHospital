@@ -60,7 +60,14 @@ for (const target of targets) {
       });
       const elapsed = Math.round(performance.now() - started);
       const body = await response.text();
-      const matches = target.allow.includes(response.status) && (!target.contains || target.contains.test(body));
+      const headerSafe = !target.path.startsWith('/demo') || (
+        (response.headers.get('content-security-policy') || '').includes("connect-src 'none'") &&
+        (response.headers.get('content-security-policy') || '').includes("frame-ancestors 'none'") &&
+        (response.headers.get('cache-control') || '').includes('no-store') &&
+        (response.headers.get('x-content-type-options') || '').toLowerCase()==='nosniff'
+      );
+      const matches = target.allow.includes(response.status) && (!target.contains || target.contains.test(body)) && headerSafe;
+      if(!headerSafe) console.error('SECURITY HEADERS FAIL: missing demo CSP, cache-control or nosniff on public response');
       console.log(JSON.stringify({runId,path:target.path,attempt,status:response.status,latencyMs:elapsed,result:matches?'PASS':'FAIL'}));
       if (matches) { succeeded = true; break; }
     } catch (err) {
