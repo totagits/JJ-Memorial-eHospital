@@ -6,6 +6,8 @@ on:
       - 'src/**'
       - 'scripts/accept-public-demo.mjs'
       - 'server.mjs'
+      - 'Dockerfile'
+      - 'scripts/test-demo-without-db.mjs'
       - 'package*.json'
       - 'vite.config.ts'
       - '.github/workflows/public-demo-validation.yml'
@@ -36,6 +38,8 @@ jobs:
         run: node --check server.mjs
       - name: Build application
         run: npm run build
+      - name: Ensure public demo survives database outage and registry remains closed
+        run: node scripts/test-demo-without-db.mjs
       - name: Check built demo chunk
         run: |
           find dist/assets -type f -name '*PublicDemoShowcase*' | grep -q .
