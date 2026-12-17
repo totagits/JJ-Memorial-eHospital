@@ -15,6 +15,7 @@ const runId = process.env.GITHUB_RUN_ID || 'local';
 const timeoutMs = 12000;
 const targets = [
   { path: '/demo?monitor=1', allow: [200], contains: /<div id="root"/i },
+  { path: '/health/live', allow: [200], contains: /"status"\s*:\s*"alive"/ },
   { path: '/health/ready', allow: [200], contains: /"status"\s*:\s*"ready"/ },
   // Protected API endpoints must not expose operational or patient information.
   { path: '/api/registry/session', allow: [401] },
