@@ -1,0 +1,36 @@
+name: eHospital public-demo uptime and boundary monitor
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [JJ-Memorial-staging]
+    paths:
+      - 'scripts/monitor-public-demo.mjs'
+      - '.github/workflows/ehospital-monitor.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ehospital-public-monitor
+  cancel-in-progress: false
+jobs:
+  uptime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check TLS, demo access, readiness and anonymous API boundaries
+        env:
+          EHOSPITAL_MONITOR_URL: https://jjmemorial-staging.totag.network
+        run: node scripts/monitor-public-demo.mjs
+      - name: Add monitor outcome to job summary
+        if: always()
+        run: |
+          echo '## eHospital external staging monitor' >> "$GITHUB_STEP_SUMMARY"
+          echo 'URL: https://jjmemorial-staging.totag.network/demo' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Schedule: every 15 minutes (best effort GitHub Actions cron)' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Checks: certificate, frontend, health readiness and unauthorized registry access.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'A failed job is an alert signal; notification delivery depends on configured GitHub Actions settings.' >> "$GITHUB_STEP_SUMMARY"
