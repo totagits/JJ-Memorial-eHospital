@@ -42,10 +42,18 @@ app.use(/^\/demo\/?$/, (_request, response, next) => {
   next();
 });
 
+// Liveness checks the HTTP process only. The isolated public demo does not
+// depend on PostgreSQL; database readiness is checked separately below.
+app.get('/health/live', (_request,response) => {
+  response.set('Cache-Control','no-store');
+  response.json({status:'alive'});
+});
+
+let registryMigrated=false;
 app.get('/health/ready', async (_request, response) => {
   response.set('Cache-Control', 'no-store');
   try {
-    if (!database) return response.status(503).json({ status: 'unavailable' });
+    if (!database || !registryMigrated) return response.status(503).json({ status: 'unavailable' });
     await database.query('SELECT 1');
     response.json({ status: 'ready' });
   } catch {
@@ -56,8 +64,32 @@ app.get('/health/ready', async (_request, response) => {
 const registryOrigin = process.env.COOLIFY_FQDN === 'jjmemorial-staging.totag.network'
   || process.env.COOLIFY_URL === 'https://jjmemorial-staging.totag.network'
   ? 'https://jjmemorial-staging.totag.network' : process.env.REGISTRY_ORIGIN;
-if (registryOrigin && database) await migrateRegistry(database);
-app.use('/api/registry', registryRoutes(database, registryOrigin));
+// Do not make the publicly accessible, fictional-data tour depend on the
+// availability of a production-like registry database during container boot.
+// All operational APIs fail closed until migrations are complete.
+if (registryOrigin && database) {
+  void (async () => {
+    let retryDelay=5000;
+    while (!registryMigrated) {
+      try {
+        await migrateRegistry(database);
+        registryMigrated=true;
+        console.log('Registry migrations completed; clinical registry API enabled');
+      } catch (error) {
+        console.error('Registry initialization unavailable; retaining API 503 and retrying', error?.code || error?.message || 'unknown');
+        await new Promise(resolve => setTimeout(resolve,retryDelay));
+        retryDelay=Math.min(retryDelay*2,60000);
+      }
+    }
+  })();
+}
+app.use('/api/registry', (request,response,next) => {
+  if (!registryMigrated) {
+    response.set('Cache-Control','no-store');
+    return response.sendStatus(503);
+  }
+  next();
+}, registryRoutes(database, registryOrigin));
 
 app.use('/assets', express.static(path.join(dist, 'assets'), {
   immutable: true,
