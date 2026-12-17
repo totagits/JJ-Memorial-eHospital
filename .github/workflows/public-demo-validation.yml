@@ -28,6 +28,10 @@ jobs:
           grep -F "PublicDemoShowcase" src/App.tsx
           grep -F "FICTIONAL DATA ONLY" src/components/public/PublicDemoShowcase.tsx
           grep -F "never" src/components/public/PublicDemoShowcase.tsx || grep -F "Never" src/components/public/PublicDemoShowcase.tsx
+      - name: Verify public-demo isolation and dependency security
+        run: |
+          node scripts/check-demo-security.mjs
+          npm audit --omit=dev --audit-level=high
       - name: Validate Node server syntax
         run: node --check server.mjs
       - name: Build application
